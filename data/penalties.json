@@ -5972,6 +5972,62 @@
     "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_6_-_driving_unnecessarily_slowly.pdf",
     "sec": 10
    }
+  ],
+  "22": [
+   {
+    "doc": 18,
+    "title": "Infringement - Car 6 - Unsafe act",
+    "pub": "27.11.26 17:23",
+    "num": 6,
+    "code": "HAD",
+    "driver": "Isack Hadjar",
+    "team": "Oracle Red Bull Racing",
+    "session": "Free Practice 1",
+    "fact": "Car 6 was starting to leave the pit box whilst a mechanic was still working on the car.",
+    "breach": "Breach of Article 12.2.1.h of the FIA International Sporting Code.",
+    "decision": "The competitor (Oracle Red Bull Racing) is fined €30,000, €20,000 of which is suspended for a period of 12 months subject to there being no further breach of this Article by the Competitor.",
+    "kinds": [
+     "fine"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_6_-_unsafe_act.pdf",
+    "eur": 30000,
+    "susp": 20000
+   },
+   {
+    "doc": 19,
+    "title": "Infringement - Car 11 - Media Commitment",
+    "pub": "27.11.26 17:38",
+    "num": 11,
+    "code": "PER",
+    "driver": "Sergio Perez",
+    "team": "Cadillac Formula 1 Team",
+    "session": null,
+    "fact": "The driver was late attending the Thursday Press Conference",
+    "breach": "Breach of Article B10.1.1.a of the FIA F1 Regulations and Articles 12.2.1.i and 12.2.1.p of the FIA International Sporting Code.",
+    "decision": "No penalty is applied",
+    "kinds": [
+     "nfa"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_11_-_media_commitment.pdf"
+   },
+   {
+    "doc": 20,
+    "title": "Infringement - Car 27 - Pit Lane Speeding",
+    "pub": "27.11.26 19:49",
+    "num": 27,
+    "code": "HUL",
+    "driver": "Nico Hulkenberg",
+    "team": "Audi Revolut F1 Team",
+    "session": "Free Practice 2",
+    "fact": "Pit lane speeding – 84.4 km/h",
+    "breach": "Breach of Article B1.6.3a of the FIA F1 Regulations.",
+    "decision": "The competitor (Audi Revolut F1 Team) is fined €500.",
+    "kinds": [
+     "fine"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
+    "eur": 500
+   }
   ]
  }
 }
