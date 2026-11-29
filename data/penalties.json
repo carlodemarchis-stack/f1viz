@@ -6027,6 +6027,43 @@
     ],
     "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
     "eur": 500
+   },
+   {
+    "doc": 36,
+    "title": "Infringement - Car 51 - Unnecessarily impeding of Car 5",
+    "pub": "28.11.26 21:00",
+    "num": 51,
+    "code": "CAM",
+    "driver": "Rafael Camara",
+    "team": "TGR Haas F1 Team",
+    "session": "Qualifying",
+    "fact": "Car 51 unnecessarily impeded Car 5 in turn 16.",
+    "breach": "Breach of Article B4.1.1 of the FIA F1 Regulations.",
+    "decision": "Drop of 3 grid positions for the next Race in which the driver participates.",
+    "kinds": [
+     "grid"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_51_-_unnecessarily_impeding_of_car_5.pdf",
+    "grid": 3
+   },
+   {
+    "doc": 48,
+    "title": "Infringement - Car 18 - Unsafe act",
+    "pub": "29.11.26 19:47",
+    "num": 18,
+    "code": "STR",
+    "driver": "Lance Stroll",
+    "team": "Aston Martin Aramco F1 Team",
+    "session": "Race",
+    "fact": "Car 18 was starting to leave the pit box whilst the car jack was still in place.",
+    "breach": "Breach of Article 12.2.1.h of the FIA International Sporting Code.",
+    "decision": "The competitor (Aston Martin Aramco F1 Team) is fined €30,000, €20,000 of which is suspended for a period of 12 months subject to there being no further breach of this Article by the Competitor.",
+    "kinds": [
+     "fine"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_18_-_unsafe_act.pdf",
+    "eur": 30000,
+    "susp": 20000
    }
   ]
  }
