@@ -596,6 +596,7 @@ function lapAt(t){ let n=1; R.lapT.forEach((s,i)=>{ if(t>=s) n=i+1 }); return Ma
 function fire(a,b){
   for(const e of R.events){ if(e.t<=a) continue; if(e.t>b) break;
     if(e.k==='flag'||e.k==='restart'||e.k==='chequer'){ sfx(e.k==='flag'?e.f:e.k); say(e.k==='flag'?{k:e.f}:e) }
+    if(CARD[e.k]&&e.k!=='lead') say(e);          // spoken as it happens on track; its card may wait for room in the stack
     if(e.k==='chequer') showEnd();
     else if(e.k==='radio') radio(e);
     else if(e.k==='lead') leadZoom(e);
@@ -658,14 +659,15 @@ let PB=null, FB=null, PIT=null, GRID=null; const PT=[]; const PQ=[], PC=[], READ
 function queueCard(e){ PQ.push({e,at:performance.now()}); pumpCards() }
 function pumpCards(){
   const now=performance.now(), P=$('#passes');
-  for(let i=PQ.length-1;i>=0;i--) if(!CARD[PQ[i].e.k].urgent&&now-PQ[i].at>9000) PQ.splice(i,1);   // the race has moved on
+  for(let i=PQ.length-1;i>=0;i--){ const e=PQ[i].e;                // the race has moved on (real or race time)
+    if(!CARD[e.k].urgent&&!(e.k==='pass'&&e.p<=3)&&(now-PQ[i].at>9000||T-e.t>Math.max(10,3*SPEED))) PQ.splice(i,1) }
   while(PQ.length&&PC.length<5){
     const {e}=PQ.shift(), k=CARD[e.k], el=mk('div','pc k-'+e.k);
     if(k.ac) el.style.setProperty('--ac',k.ac);
     el.innerHTML=`<div class="hd"><b>${k.title}</b><span>LAP ${lapAt(e.t)}</span></div>`+k.body(e);
     P.append(el);
     if(PC.length&&P.scrollHeight>PB.h){ el.remove(); PQ.unshift({e,at:now}); break }   // no room yet: wait for one to scroll out
-    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx(e.k,k.urgent); say(e);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx(e.k,k.urgent);
     PC.push({e,el,cars:k.cars(e).map(carOf),ac:k.ac||'#fff',until:now+(PQ.length>2?3400:READ)});   // shorter reads while a queue waits
   }
 }
@@ -689,7 +691,7 @@ function nearCard(e){
     if(!best||d<best.d) best={x0,y0,x1,y1,d} }
   if(!best||best.d>380*u){ el.remove(); return false }
   Object.assign(el.style,{left:best.x0+'px',top:best.y0+'px'});
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx(e.k,k.urgent); say(e);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx(e.k,k.urgent);
   FL.push({e,el,cars:k.cars(e).map(carOf),ac:k.ac||'#fff',until:performance.now()+READ,r:best,px,py});
   return true;
 }
@@ -701,7 +703,7 @@ function pitCard(e){
   el.innerHTML=`<div class="hd"><b>${k.title}</b><span>LAP ${lapAt(e.t)}</span></div>`+k.body(e);
   P.append(el);
   while(PT.length&&P.offsetHeight>PIT.h) PT.shift().el.remove();         // no room: the oldest stop makes way
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx('pit'); say(e);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); sfx('pit');
   PT.push({e,el,cars:k.cars(e).map(carOf),ac:k.ac,until:now+READ});
 }
 function expireCards(now){
@@ -809,10 +811,15 @@ const BIG=new Set(['start','restart','lead','out','RED','SC','chequer','final'])
 const SWELL={start:[2.2,6,'big',1],restart:[1.6,5,'big',.75],lead:[1.2,4,'small',.8],chequer:[2.8,9,'big',1.2],final:[.8,4,'small',.6]};
 function swellFor(e){ const w=SWELL[e.k]||(e.k==='pass'&&e.p<=3?[.7,3,'small',.5]:null); if(w) ambSwell(...w)
   if(e.k==='chequer') setTimeout(()=>ambSwell(1.5,5,'small',.8),4500) }                // a second wave for the winner
+// how old (race seconds) a line may be when it is spoken: a few race seconds, or ~2 s on screen at high speed;
+// lead changes, podium passes, flags: longer
+const stale=big=>big?Math.max(20,4*SPEED):Math.max(6,2*SPEED);
 function say(e){
   swellFor(e);
   if(!COMM||!window.speechSynthesis&&!VSRV) return; const text=line(e); if(!text) return;
-  SQ.push({text,at:performance.now(),big:BIG.has(e.k)}); nextLine();
+  const big=BIG.has(e.k)||e.k==='pass'&&e.p<=3, t=e.t??T;
+  if(T-t>stale(big)) return;                     // its card came up late (busy stack): the moment has passed, say nothing
+  SQ.push({text,t,big}); nextLine();
 }
 // the F1 site's recap narrator (ElevenLabs), every possible line recorded in advance;
 // lines coming up in the next few seconds of race are fetched ahead so they play without a wait
@@ -829,7 +836,8 @@ function speakBrowser(text){ if(!window.speechSynthesis){ speaking=false; return
   u.onend=u.onerror=()=>{ speaking=false; nextLine(); nextRadio() }; speechSynthesis.speak(u) }
 function nextLine(){
   if(speaking||RA||!playing) return;                                                  // never over team radio
-  while(SQ.length&&!SQ[0].big&&performance.now()-SQ[0].at>4000) SQ.shift();          // the race has moved on
+  while(SQ.length&&T-SQ[0].t>stale(SQ[0].big)) SQ.shift();   // the race has moved on: dropped, rather than
+                                                             // "Russell passes Leclerc" a lap late (the old limit was 4 s of REAL time)
   const q=SQ.shift(); if(!q) return;
   speaking=true;
   if(VSRV){ VA=new Audio(vsrc(q.text)); const done=()=>{ VA=null; speaking=false; nextLine(); nextRadio() };
