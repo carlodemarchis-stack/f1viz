@@ -1089,7 +1089,7 @@ a.sgd-chip.pen:hover{border-color:var(--bad);color:#fff}
 
 /* ---------- mobile ---------- */
 @media (max-width:900px){
-  body{overflow:auto}.app{height:auto;min-height:100dvh}
+  body{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none}.app{height:auto;min-height:100dvh}
   .topbar{flex-wrap:wrap;gap:10px;padding:11px 15px;position:sticky;top:0;z-index:20;background:var(--bg)}.ctx{width:100%;text-align:left;margin:0;order:5}
   .ctx-note{display:block;position:static;transform:none;width:100%;order:6;text-align:left;white-space:normal;font-size:9.5px}
   /* once scrolled past the identity: drop the logo, show driver #num · name, keep the tabs */
@@ -3971,7 +3971,7 @@ addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='f')$('#fs').click();
 });
 let x0=null,y0=null;
-wrap.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;});
+wrap.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'&&isMob())return; x0=e.clientX;y0=e.clientY;});   // phones: the touch handler below owns swipes
 wrap.addEventListener('pointerup',e=>{ if(x0==null)return; const dx=e.clientX-x0,dy=e.clientY-y0;
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){ dx<0?next():prev(); if(playing)setPlay(true);} x0=null;});
 
@@ -4009,24 +4009,33 @@ $('#creditsLink').onclick=openCredits; $('#creditsOv').onclick=closeCredits;
   }catch(_){ setTimeout(show,1500); }
 })();
 
-// ===== mobile: swipe left/right to move between cards (reliable — horizontal-only, never hijacks scroll) =====
+// ===== mobile: one axis per drag — vertical = scroll the page, horizontal = swipe between cards, never both (no diagonal drift) =====
 (function(){
-  let sx=0, sy=0, armed=false;
+  let sx=0, sy=0, armed=false, axis=null;         // axis: null until decided, then 'x' or 'y' for the rest of the drag
   const NOSWIPE='input,button,a,.rc-tabset,.modes,.lc-ctrl,.lc-slider,.jumppop';   // let controls/sliders keep their own touch
+  const inHScroller=el=>{ for(;el&&el!==wrap;el=el.parentElement){ const ox=getComputedStyle(el).overflowX; if((ox==='auto'||ox==='scroll')&&el.scrollWidth>el.clientWidth+1) return true; } return false; };
   wrap.addEventListener('touchstart',e=>{
-    armed=false;
+    armed=false; axis=null;
     if(!isMob() || e.touches.length!==1 || !modal.hidden) return;                  // mobile, single finger, no modal
-    if(e.target && e.target.closest && e.target.closest(NOSWIPE)) return;
+    if(e.target && e.target.closest && (e.target.closest(NOSWIPE) || inHScroller(e.target))) return;   // sideways scrollers keep their own pan
     sx=e.touches[0].clientX; sy=e.touches[0].clientY; armed=true;
   },{passive:true});
+  wrap.addEventListener('touchmove',e=>{
+    if(!armed) return;
+    const t=e.touches[0], ax=Math.abs(t.clientX-sx), ay=Math.abs(t.clientY-sy);
+    if(axis===null){ if(ax<4 && ay<4) return; axis = ax>ay ? 'x' : 'y'; }   // decide on the first real movement, then keep it
+    if(axis==='x' && e.cancelable) e.preventDefault();                       // sideways drag: the page must not scroll up/down
+  },{passive:false});
   wrap.addEventListener('touchend',e=>{
     if(!armed) return; armed=false;
-    const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy, ax=Math.abs(dx), ay=Math.abs(dy);
-    if(ax<50 || ax < ay*1.6) return;              // too short OR vertical-dominant (a scroll) → ignore, never navigate
+    if(axis!=='x') return;                        // vertical drag = a scroll, never navigates
+    const dx=e.changedTouches[0].clientX-sx;
+    if(Math.abs(dx)<50) return;                   // too short
     const rdv=wrap.querySelector('.rdv');
     if(rdv){ const b=wrap.querySelector(dx<0?'.rdv-next':'.rdv-prev'); if(b) b.click(); }   // in a deep-dive: swipe changes race
     else { dx<0?next():prev(); if(playing) setPlay(true); }                                 // otherwise: move between cards
   },{passive:true});
+  wrap.addEventListener('touchcancel',()=>{ armed=false; axis=null; },{passive:true});
 })();
 </script>
 </body>
