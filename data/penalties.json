@@ -6065,6 +6065,60 @@
     "eur": 30000,
     "susp": 20000
    }
+  ],
+  "23": [
+   {
+    "doc": 15,
+    "title": "Infringement - Car 27 - Pit Lane Speeding",
+    "pub": "04.12.26 11:48",
+    "num": 27,
+    "code": "HUL",
+    "driver": "Nico Hulkenberg",
+    "team": "Audi Revolut F1 Team",
+    "session": "Free Practice 1",
+    "fact": "Pit lane speeding – 85.9 km/h",
+    "breach": "Breach of Article B1.6.3a of the FIA F1 Regulations.",
+    "decision": "The competitor (Audi Revolut F1 Team) is fined €600.",
+    "kinds": [
+     "fine"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
+    "eur": 600
+   },
+   {
+    "doc": 26,
+    "title": "Infringement - Car 10 - Unnecessarily impeding of Car 27",
+    "pub": "04.12.26 16:55",
+    "num": 10,
+    "code": "GAS",
+    "driver": "Pierre Gasly",
+    "team": "BWT Alpine F1 Team",
+    "session": "Free Practice 2",
+    "fact": "Car 10 unnecessarily impeded Car 27 in turn 4.",
+    "breach": "Breach of Article B4.1.1 of the FIA F1 Regulations.",
+    "decision": "Driver: Reprimand (Driving). This is the driver’s first reprimand of the season.",
+    "kinds": [
+     "reprimand"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_10_-_unnecessarily_impeding_of_car_27.pdf"
+   },
+   {
+    "doc": 27,
+    "title": "Infringement - Car 18 - Unnecessarily impeding of Car 81",
+    "pub": "04.12.26 17:02",
+    "num": 18,
+    "code": "STR",
+    "driver": "Lance Stroll",
+    "team": "Aston Martin Aramco F1 Team",
+    "session": "Free Practice 2",
+    "fact": "Car 18 unnecessarily impeded Car 81 after turn 2.",
+    "breach": "Breach of Article B4.1.1 of the FIA F1 Regulations.",
+    "decision": "Driver: Reprimand (Driving). This is the driver’s second reprimand of the season.",
+    "kinds": [
+     "reprimand"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_18_-_unnecessarily_impeding_of_car_81.pdf"
+   }
   ]
  }
 }
