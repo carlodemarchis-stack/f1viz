@@ -6118,6 +6118,24 @@
      "reprimand"
     ],
     "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_18_-_unnecessarily_impeding_of_car_81.pdf"
+   },
+   {
+    "doc": 39,
+    "title": "Infringement - Car 87 - Unsafe release",
+    "pub": "05.12.26 16:44",
+    "num": 87,
+    "code": "BEA",
+    "driver": "Oliver Bearman",
+    "team": "TGR Haas F1 Team",
+    "session": "Qualifying",
+    "fact": "Car 87 was released in an unsafe manner into the path of Car 3.",
+    "breach": "Breach of Article B1.6.2a of the FIA F1 Regulations.",
+    "decision": "The competitor (TGR Haas F1 Team) is fined €5,000.",
+    "kinds": [
+     "fine"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_87_-_unsafe_release.pdf",
+    "eur": 5000
    }
   ]
  }
