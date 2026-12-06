@@ -744,7 +744,7 @@ const SG = (() => {
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
   const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
   // one race every 1.15 s, one full turn with the whole season, a tremble that shakes the tags off like leaves, then back to R1
-  const PRE = 1.4, STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 1.4, CYCLE = PRE + N*STEP + SPIN + FALL + BACK;   // PRE: the empty globe before R1
+  const TURN = 12, PRE = 1.4, STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 1.4, CYCLE = PRE + N*STEP + SPIN + FALL + BACK;   // PRE: the empty globe before R1
   let paused = false, pausedAt = 0;
   const clock = () => paused ? pausedAt : performance.now();
   let start = performance.now(), lastUp = -1, leaves = null, lastVis = [];
@@ -753,19 +753,33 @@ const SG = (() => {
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
   const tags = RD.map(x => { const w = x.podium[0], t = `R${x.r} ${w.code}`;
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
-  function draw(alpha){
-    const raw = ((clock() - start)/1000) % CYCLE, pre = raw < PRE, ph = pre ? 0 : raw - PRE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
+  // the film's closing card (all): the whole season pinned from the start, the globe just turning, from Abu Dhabi westwards
+  // F1 and the year, printed on the empty Pacific: dark and faint, lying on the sphere (foreshortened towards the rim)
+  const PAC = [-148, 6], FF = getComputedStyle(document.body).fontFamily;
+  function mark(ctr){
+    const d = d3.geoDistance(PAC, ctr), a = clamp((Math.cos(d) - .15)/.45); if(a <= 0) return;
+    const p = pj(PAC), e = pj([PAC[0] + .5, PAC[1]]), n = pj([PAC[0], PAC[1] + .5]), k = R*.5*Math.PI/180;
+    c.save(); c.transform((e[0]-p[0])/k, (e[1]-p[1])/k, (p[0]-n[0])/k, (p[1]-n[1])/k, p[0], p[1]);
+    c.textAlign = "center"; c.textBaseline = "alphabetic"; c.globalAlpha = a*.62;
+    c.font = `italic 900 76px ${FF}`; c.fillStyle = "#000"; c.fillText("F1", 0, 8);
+    c.font = `800 22px ${FF}`; c.letterSpacing = "8px"; c.fillText(String(DATA.season ?? 2026), 4, 40);
+    c.restore();
+  }
+  function draw(alpha, all){
+    const raw = ((clock() - start)/1000) % CYCLE, pre = raw < PRE && !all, ph = pre ? 0 : raw - PRE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
+    const rep = !all && !pre && ph < N*STEP;   // the season being replayed race by race (season-loop.html)
     let cen, upto = k, part = null, fade = 1, fallT = null;
-    if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, b = clamp((f - FALL)/BACK);
+    if(all){ upto = N-1; cen = [view(LL[N-1])[0] - ((clock() - start)/1000*TURN) % 360, 20]; }
+    else if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, b = clamp((f - FALL)/BACK);
       if(f < 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
       else if(b <= 0){ cen = a; fallT = f; fade = 1 - clamp((f - 1)/2); }   // tremble, the tags fall
       else { cen = d3.geoInterpolate(a, view(LL[0]))(ease(b)); fade = 0; } }   // then back to Melbourne for the next lap
     else if(pre){ cen = view(LL[0]); upto = -1; }   // nothing raced yet
     else if(k === 0) cen = view(LL[0]);
     else { cen = d3.geoInterpolate(view(LL[k-1]), view(LL[k]))(u); part = d3.geoInterpolate(LL[k-1], LL[k])(u); upto = u < 1 ? k-1 : k; }
-    if(ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
+    if(!all && ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
     if(fallT === null) leaves = null;
-    if(upto !== lastUp && alpha > .05){ if(upto >= 0 && ph < N*STEP) SND.ping(upto, N); lastUp = upto; }   // a short pluck as each race lands
+    if(upto !== lastUp && alpha > .05){ if(upto >= 0 && rep) SND.ping(upto, N); lastUp = upto; }   // a short pluck as each race lands
     pj.rotate([-cen[0], -cen[1]]);
     c.clearRect(0, 0, W, H); c.globalAlpha = alpha;
     const sh = fallT === null ? 0 : 5*clamp(1 - fallT/1.1), tn = performance.now()/1000;   // the tremble, strongest at first
@@ -779,6 +793,7 @@ const SG = (() => {
     c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = .8; c.beginPath(); path(grat); c.stroke();
     const m = MAP.lo; if(m){ c.fillStyle = "#34343b"; c.beginPath(); path(m.land); c.fill();
       c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = .6; c.beginPath(); path(m.bord); c.stroke(); }
+    mark(pj.invert([CX, CY]));
     const line = LL.slice(0, upto+1).concat(part ? [part] : []);
     c.globalAlpha = alpha*fade;
     if(line.length > 1){ c.strokeStyle = "rgba(0,215,182,.55)"; c.lineWidth = 1.8; c.beginPath(); path({type:"LineString", coordinates:line}); c.stroke(); }
@@ -798,10 +813,10 @@ const SG = (() => {
       const nx = clamp(v.x, v.lx, v.lx+v.g.w), ny = clamp(v.y, v.ly, v.ly+v.g.h);
       if(fallT === null && Math.hypot(nx-v.x, ny-v.y) > 6){ c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(v.x, v.y); c.lineTo(nx, ny); c.stroke(); }
       c.beginPath(); c.arc(v.x, v.y, 4.5, 0, 7); c.fillStyle = v.g.col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(0,0,0,.85)"; c.stroke();
-      if(upto >= 0 && v.g.r === RD[upto].r && ph < N*STEP){ const q = (performance.now()/1000*1.3) % 1;   // the newest race pulses
+      if(upto >= 0 && v.g.r === RD[upto].r && rep){ const q = (performance.now()/1000*1.3) % 1;   // the newest race pulses
         c.beginPath(); c.arc(v.x, v.y, 6 + q*22, 0, 7); c.strokeStyle = `rgba(255,255,255,${.6*(1-q)})`; c.lineWidth = 2; c.stroke(); } });
     const tag = (v, x, y) => { c.fillStyle = v.g.col; c.beginPath(); c.roundRect(x, y, v.g.w, v.g.h, 4); c.fill();
-      if(upto >= 0 && v.g.r === RD[upto].r && ph < N*STEP){ c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
+      if(upto >= 0 && v.g.r === RD[upto].r && rep){ c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
       c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, x+6, y+v.g.h/2+.5); };
     if(fallT === null){ vis.forEach(v => { c.globalAlpha = alpha*v.a*fade; tag(v, v.lx, v.ly); }); lastVis = vis; }
     else {   // like a tree letting go of its leaves: each tag drops at its own moment, sways, turns and fades
@@ -814,7 +829,7 @@ const SG = (() => {
         c.globalAlpha = alpha*a; c.save(); c.translate(x + v.g.w/2, y + v.g.h/2); c.rotate(rot); tag(v, -v.g.w/2, -v.g.h/2); c.restore(); });
     }
     c.globalAlpha = 1; c.restore();
-    return {upto, replay: !pre && ph < N*STEP, fallT};
+    return {upto, replay: rep, fallT};
   }
   draw.reset = () => { start = clock(); lastUp = -1; leaves = null; for(const r in off) delete off[r]; };
   draw.pause = v => { if(v && !paused){ pausedAt = performance.now(); paused = true; }
@@ -826,7 +841,7 @@ const SG = (() => {
 function enter(sc){
   setRound(sc.e);
   if(sc.k==="beat"||sc.k==="next") enterBeat(sc);
-  if(sc.k==="summary"){ sumWho = []; buildSummary(); SG.reset(); }   // the globe starts the season from R1 each time the summary comes up
+  if(sc.k==="summary"){ sumWho = []; buildSummary(); SG.reset(); }   // the globe starts from Abu Dhabi each time the summary comes up
 }
 
 /* frame: everything that depends continuously on t */
@@ -899,7 +914,7 @@ function frame(t){
   if(sc.k==="summary"){ const q = eOut(clamp(el/.8)); sm.style.opacity = q;
     sm.querySelectorAll(".fg,.cg").forEach((c,i)=>{ const qi = eOut(clamp((el-.3-i*.12)/.6)); c.style.opacity = qi;
       c.style.transform = `translateX(-50%) translateY(${(1-qi)*30}px)`; });
-    SG(eOut(clamp((el-.2)/1))); }
+    SG.pause(!playing); SG(eOut(clamp((el-.2)/1)), true); }
   SND.hum(sc.k==="summary");
   // counters
   const S = standAt(t), r = S.i>=0 ? RD[S.i] : null, rp = S.i>0 ? RD[S.i-1] : null, after = S.q>=.5;
@@ -1029,7 +1044,7 @@ const SND = (() => {
     master.gain.setTargetAtTime(running ? 1 : 0, ac.currentTime, running ? .25 : .08); }
   return {
     get on(){ return on; },
-    toggle(){ on = !on; try{ localStorage.setItem("f1-season-film-sound", on?"1":"0"); }catch(e){} run(playing); unlock(); },
+    toggle(){ on = !on; try{ localStorage.setItem("f1-season-film-sound", on?"1":"0"); }catch(e){} run(filmOn()); unlock(); },
     run, ping, hum, get live(){ return live(); },
     stream(){ if(!SND.dest){ SND.dest = ac.createMediaStreamDestination(); master.connect(SND.dest); pg.connect(SND.dest); } return SND.dest.stream; },
     tick(t0, t1, sc){
@@ -1057,16 +1072,23 @@ let tNow = 0, playing = false, speed = 1, lastTs = null;
 const SPEEDS = [1, 2, .5];
 function loop(ts){
   const t0 = tNow;
-  if(playing){ if(lastTs!==null) tNow += (ts-lastTs)/1000*speed; if(tNow >= TOTAL){ tNow = TOTAL-.001; setPlaying(false); if(REC) REC.end(); } }
+  // at the end the film holds on its closing card, still "playing": the globe turns until paused; the film's sound stops
+  if(playing){ if(lastTs!==null) tNow += (ts-lastTs)/1000*speed; if(tNow >= TOTAL){ tNow = TOTAL-.001;
+    if(REC){ setPlaying(false); REC.end(); } else if(t0 < TOTAL-.001) SND.run(false); } }
   lastTs = ts; frame(tNow); SND.tick(t0, tNow, sceneAt(tNow)); requestAnimationFrame(loop);
 }
-function setPlaying(v){ playing = v; SND.run(v); $("playIcon").innerHTML = v ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>'; save(); }
+const filmOn = () => playing && tNow < TOTAL-.01;
+function setPlaying(v){ playing = v; SND.run(filmOn()); $("playIcon").innerHTML = v ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>'; save(); }
 function seek(t){ tNow = clamp(t, 0, TOTAL-.001); shownScene = -1; save(); }
+// the closing card is one more stop after the last round: → from R23 lands on it, ← from it goes back to R23
 function jump(d){ const sc = sceneAt(tNow); let k = Math.min(sc.e, RD.length-1); if(sc.k==="open") k = -1;
+  const sum = scenes[scenes.length-1];
+  if(sc.k==="summary") return d<0 ? seek(roundStart(k)) : null;
+  if(d>0 && k===RD.length-1) return seek(sum.t0);
   const into = k>=0 ? tNow - roundStart(k) : 0;
   if(d<0 && into > 2) return seek(roundStart(k));
   k = clamp(k+d, 0, RD.length-1); seek(roundStart(k)); }
-$("play").onclick = () => { if(tNow >= TOTAL-.01) seek(0); setPlaying(!playing); };
+$("play").onclick = () => setPlaying(!playing);
 $("restart").onclick = () => { seek(0); setPlaying(true); };
 $("prev").onclick = () => jump(-1);
 $("next").onclick = () => jump(1);
