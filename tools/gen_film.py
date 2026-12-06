@@ -47,7 +47,11 @@ for r in range(1,LAST+1):
                   'teamName':DRIVERS[d['code']]['teamName'],'round':r,'total':len(f1['calendar']),
                   'where':cal.get('locality') or cal['short'],'img':img if os.path.exists(img) else None,'credit':CREDIT.get(SEASON),'facts':FACTS.get(SEASON,[])}
         break
-open('_film_data.js','w').write('window.FILM='+json.dumps({'totalRounds':LAST,'drivers':DRIVERS,'rounds':rounds,'champion':champion}))
+# season over: the last card carries the champion's sash + the constructors' champion car
+final=LAST==len(f1['calendar'])
+cc=max(f1['constructors'],key=lambda c:c['points']) if final else None
+consChamp={'teamId':cc['teamId'],'name':cc['name'],'pts':cc['points']} if cc else None
+open('_film_data.js','w').write('window.FILM='+json.dumps({'totalRounds':LAST,'drivers':DRIVERS,'rounds':rounds,'champion':champion,'final':final,'consChamp':consChamp}))
 print('wrote _film_data.js —',LAST,'rounds')
 # film.html = the template with the data inlined (self-contained page, served standalone and embedded in the app)
 tpl=open('_film_standings.html').read(); tag='<script src="_film_data.js"></script>'

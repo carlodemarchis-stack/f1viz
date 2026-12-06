@@ -72,6 +72,16 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
   background:radial-gradient(closest-side,var(--dc),transparent 72%);opacity:.32;filter:blur(8px);z-index:-1}
 .pt-pop{position:absolute;left:100%;top:0;margin-left:6px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:6;animation:ptRise 1.5s ease-out both}
 @keyframes ptRise{0%{opacity:0;transform:translateY(6px)}18%{opacity:1;transform:translateY(0)}72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
+/* season finale (last card): gold sash across the champion + the constructors' champion car */
+.d .sash{position:absolute;left:50%;z-index:4;padding:6px 16px;border-radius:4px;background:linear-gradient(90deg,#c9971f,#f5c542 50%,#c9971f);
+  color:#1a1203;font-size:16px;font-weight:900;letter-spacing:.16em;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);
+  transform:translateX(-50%) rotate(-7deg);animation:sashIn .7s cubic-bezier(.2,.9,.25,1.3) both}
+@keyframes sashIn{from{opacity:0;transform:translateX(-50%) rotate(-7deg) scale(.4)}to{opacity:1;transform:translateX(-50%) rotate(-7deg) scale(1)}}
+.cons-champ{position:absolute;top:34px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;animation:carIn 1.2s cubic-bezier(.2,.8,.2,1) .35s both}
+.cons-champ img{width:300px;height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.cons-champ .cc-lbl{text-align:center;font-size:12px;font-weight:700;color:#c7d2e6;letter-spacing:.04em}
+.cons-champ .cc-lbl b{display:block;color:#f5c542;font-size:14px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin-bottom:2px}
+@keyframes carIn{from{opacity:0;transform:translateX(-180px)}to{opacity:1;transform:none}}
 .baseline{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);margin:0 40px}
 .welcome{position:absolute;top:15%;left:0;right:0;text-align:center;z-index:2;pointer-events:none}
 .welcome h2{font-size:60px;font-weight:850;letter-spacing:-.02em;line-height:1.03;margin:0}
@@ -209,7 +219,7 @@ if(/[?&]fast=0/.test(location.search)) fastMode=false;
 // sequence timing (ms): Race X → circuit map → video (plays to its own end) → podium → standings
 const MAP_MS=900, PODIUM_MS=1300, DWELL=3200, VID_FALLBACK=15000;
 function advanceSoon(){ clearTimeout(nextTimer); if(card===0&&champOn) return;   // the champion moment hands over when it ends
-  nextTimer=setTimeout(()=>{ if(!playing)return; if(card>=TOT){ card=0; show(1); return; } show(card+1); }, card===0?600:DWELL); }   // last GP → loop back to Race 1 (forward reveal), skipping the welcome card
+  nextTimer=setTimeout(()=>{ if(!playing)return; if(card>=TOT){ card=0; show(1); return; } show(card+1); }, card===0?600:(card===TOT&&FIN?FIN_MS:DWELL)); }   // last GP → loop back to Race 1 (forward reveal), skipping the welcome card
 let showPointsPop = !/[?&]pop=0/.test(location.search);   // floating "+pts" when drivers move — press "p" or ?pop=0 to disable
 function spawnPop(el, pts, col, idx){
   if(!showPointsPop||!el) return;
@@ -218,9 +228,41 @@ function spawnPop(el, pts, col, idx){
   p.style.color=col||'#dbe4f4'; p.style.animationDelay=(idx*35)+'ms';
   host.appendChild(p); setTimeout(()=>p.remove(), 1600+idx*35);
 }
+// ---- season finale: champion sash on the title winner + constructors' champion car, crowd cheer ----
+const FIN=!!(F.final&&F.champion), FIN_MS=9000;
+const CHEER=new Audio('audio/sfx_cheer.mp3'); CHEER.preload='auto';
+let finTimer=null;
+let cheerFade=null;
+function fadeCheer(){ if(CHEER.paused||cheerFade) return;   // fade the crowd out over ~0.8 s rather than cutting it
+  cheerFade=setInterval(()=>{ const v=CHEER.volume-0.1; if(v<=0.02){ clearInterval(cheerFade); cheerFade=null; CHEER.pause(); CHEER.volume=1; } else CHEER.volume=v; }, 80); }
+function clearFinale(){ clearTimeout(finTimer); finTimer=null; document.querySelectorAll('.sash,.cons-champ').forEach(e=>e.remove()); fadeCheer(); }
+function showFinale(sound){
+  clearFinale(); if(!FIN) return;
+  const el=cells[F.champion.code]; if(!el) return;
+  const h=parseFloat(el.querySelector('.fig').style.height)||0;
+  const s=document.createElement('span'); s.className='sash'; s.textContent='🏆 CHAMPION';
+  s.style.bottom=Math.round(30+h*0.5)+'px'; el.appendChild(s);
+  const t=F.consChamp;
+  if(t){ const m=/translateX\(([-\d.]+)px\)/.exec(el.style.transform||''), cx=m?+m[1]:0;
+    const c=document.createElement('div'); c.className='cons-champ';
+    c.style.left=Math.round(cx+el.offsetWidth/2+40)+'px';
+    c.innerHTML=`<img src="${CAR(t.teamId)}" alt="${t.name}" onerror="this.style.display='none'"><div class="cc-lbl"><b>Constructors' Champion</b>${t.name} · ${t.pts} pts</div>`;
+    stage.appendChild(c); }
+  if(sound && !EMBED){ try{ clearInterval(cheerFade); cheerFade=null; CHEER.volume=1; CHEER.currentTime=0; const p=CHEER.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+}
+// round 1 always starts from nothing: every driver at zero, so the season grows from an empty grid (first play and every loop)
+function emptyRow(st){
+  const availW=stage.clientWidth-6, total=st.length*MINCOL+(st.length-1)*GAP; let x=(availW-total)/2+3; const seen={};
+  st.forEach(s=>{ const el=cells[s.code]; seen[s.code]=1;
+    el.style.opacity=1; el.style.transform=`translateX(${(x+MINCOL/2).toFixed(1)}px) translateX(-50%)`;
+    el.classList.remove('lead'); el.classList.add('zero');
+    el.querySelector('.fig').style.height='0px'; el.querySelector('.pts').style.display='none'; el.querySelector('.rank').textContent='';
+    x+=MINCOL+GAP; });
+  Object.keys(cells).forEach(c=>{ if(!seen[c]) cells[c].style.opacity=0; });
+}
 function setRound(i, dir){
   cur=Math.max(0,Math.min(TOT-1,i)); const rd=R[cur], st=rd.standings, maxPts=st[0].pts;
-  clearChamp(); document.getElementById('welcome').hidden=true; pod.style.display=''; document.getElementById('teamLogos').innerHTML='';   // leaving the welcome card
+  clearChamp(); clearFinale();document.getElementById('welcome').hidden=true; pod.style.display=''; document.getElementById('teamLogos').innerHTML='';   // leaving the welcome card
   [...row.querySelectorAll('.pt-pop')].forEach(p=>p.remove());
   const gained={}; (rd.scorers||[]).forEach(x=>gained[x.code]=x.pts);   // points won this round, for the floating popups
   document.getElementById('kick').innerHTML=`Race ${rd.round} · ${rd.flag||''} ${rd.gp||rd.short||''}`;   // "Race" to match the reveal; flag may be emoji or inline SVG
@@ -245,14 +287,16 @@ function setRound(i, dir){
       x+=w+GAP;
     });
     Object.keys(cells).forEach(c=>{ if(!seen[c]) cells[c].style.opacity=0; });   // not yet in the championship
+    if(FIN && cur===TOT-1){ if(pops) finTimer=setTimeout(()=>showFinale(true), 900); else showFinale(false); }   // last card: sash + car (+ cheer when revealed)
   };
+  if(dir==='fwd' && cur===0) emptyRow(st);   // the season starts empty
   if(dir==='fwd'){ composing=true;
     finalizeReveal=()=>{ clearPodIntro(); applyStandings(false); composing=false; finalizeReveal=null; };   // hit Next mid-reveal → settle THIS round's standings before moving on
     playPodiumIntro(rd, ()=>{ applyStandings(true); composing=false; finalizeReveal=null; if(playing) advanceSoon(); }); }  // forward: staged reveal, standings after the podium
   else { clearPodIntro(); composing=false; finalizeReveal=null; setBg(useVideo); applyStandings(false); renderPodium(rd, false); }   // backward / resize: direct — static podium (over the clip if enabled), standings now
 }
 function renderWelcome(){
-  clearPodIntro(); composing=false; setBg(false);
+  clearPodIntro(); clearFinale(); composing=false; setBg(false);
   document.getElementById('raceTag').textContent='';
   document.getElementById('welcome').hidden=false; pod.style.display='none';
   document.getElementById('kick').innerHTML='';
