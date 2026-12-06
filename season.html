@@ -978,7 +978,7 @@ const SND = (() => {
   const humG = ac.createGain(); humG.gain.value = 0; humG.connect(pg); let humNext = 0, humOn = false;
   function hum(v){
     v = v && on && live();
-    if(v !== humOn){ humOn = v; humG.gain.cancelScheduledValues(ac.currentTime); humG.gain.setTargetAtTime(v ? .11 : 0, ac.currentTime, v ? .8 : .3); if(!v) humNext = 0; }
+    if(v !== humOn){ humOn = v; humG.gain.cancelScheduledValues(ac.currentTime); humG.gain.setTargetAtTime(v ? .065 : 0, ac.currentTime, v ? .8 : .3); if(!v) humNext = 0; }
     const b = buf.engine_full; if(!v || !b) return; const now = ac.currentTime;
     if(humNext && humNext > now + 1) return;
     const at = Math.max(now, humNext), src = ac.createBufferSource(), g = ac.createGain();
