@@ -39,6 +39,8 @@
   .ctr .v .pre{color:var(--muted); font-size:24px; margin-right:6px; font-weight:800; letter-spacing:.04em}
   .ctr.lead .v{min-width:150px}
   .ctr.left .v{color:#ffb4ae}
+  .ctr.left .v .fin{display:none}
+  .ctr.left.fin .v > span:not(.fin){display:none} .ctr.left.fin .v .fin{display:inline}
   .ctr.left.done .v{color:var(--gold); border-color:rgba(242,193,78,.5); background:linear-gradient(180deg,#3a2a06,#1a1303)}
   .dc{display:inline-block; height:1em; line-height:1em; overflow:hidden; vertical-align:top}
   .ds{display:block; transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -205,24 +207,20 @@
   #sum .col{position:absolute; top:30px; bottom:0}
   #sum h4{font-size:14px; font-weight:800; letter-spacing:.24em; color:var(--muted); margin-bottom:10px}
   #sum .dr{left:70px; width:900px}
-  #sum .cs{left:1030px; width:820px}
-  #sum .figs{position:absolute; left:0; right:0; bottom:0; height:640px}
-  #sum .fg{position:absolute; bottom:0; display:flex; flex-direction:column; align-items:center}
+  #sum .cs{right:50px; width:760px} #sum .cs h4{text-align:right}
+  #sum .figs, #sum .cars{position:absolute; left:0; right:0; bottom:0; height:640px}
+  #sum .fg, #sum .cg{position:absolute; bottom:0; display:flex; flex-direction:column; align-items:center}
   #sum .fg img{height:var(--h); width:auto; filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))}
-  #sum .fg .plate{position:absolute; bottom:18px; padding:10px 16px; border-radius:12px; background:rgba(0,0,0,.9); border:1px solid var(--line);
-    border-top:4px solid var(--c); text-align:center; min-width:200px}
-  #sum .fg .plate .p{font-size:13px; font-weight:800; letter-spacing:.2em; color:var(--muted)}
-  #sum .fg .plate .n{font-size:28px; font-weight:800; text-transform:uppercase}
-  #sum .fg .plate .v{font-size:20px; font-weight:800; color:var(--c)}
-  #sum .cars{display:flex; flex-direction:column; gap:22px; margin-top:20px}
-  #sum .cc{display:grid; grid-template-columns:44px 380px 1fr; align-items:center; gap:16px}
-  #sum .cc .p{font-size:30px; font-weight:800; color:var(--muted-2)}
-  #sum .cc img{width:380px; filter:drop-shadow(0 12px 14px rgba(0,0,0,.6))}
-  #sum .cc .n{font-size:30px; font-weight:800; text-transform:uppercase; letter-spacing:-.01em}
-  #sum .cc .v{font-size:22px; font-weight:800; color:var(--c)}
-  #sum .stats{display:grid; grid-template-columns:repeat(3, max-content); gap:12px; margin-top:34px}
-  #sum .stats div{padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:rgba(20,20,23,.8); font-size:30px; font-weight:800}
-  #sum .stats small{display:block; font-size:11px; letter-spacing:.2em; color:var(--muted); margin-bottom:4px}
+  #sum .cg{bottom:18px}
+  #sum .cg img{width:var(--cw); margin-bottom:-6px; position:relative; z-index:1; filter:drop-shadow(0 12px 14px rgba(0,0,0,.6))}
+  #sum .plate{box-sizing:border-box; width:var(--pw); height:var(--ph); padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.9); border:1px solid var(--line);   /* fixed 1-2-3 steps */
+    border-top:4px solid var(--c); text-align:center; overflow:hidden; display:flex; flex-direction:column; justify-content:center}
+  #sum .fg .plate{position:absolute; bottom:18px}
+  #sum .plate .p{font-size:13px; font-weight:800; letter-spacing:.2em; color:var(--muted)}
+  #sum .plate .n{font-size:28px; font-weight:800; text-transform:uppercase; white-space:nowrap}
+  #sum .plate .v{font-size:20px; font-weight:800; color:var(--c)}
+  #sum .plate .w{margin-top:3px; font-size:12px; font-weight:800; letter-spacing:.18em; color:var(--muted)}
+  #sumGlobe{position:absolute; left:645px; top:10px; width:680px; height:640px}
   #sum .fn{margin-top:22px; font-size:15px; font-weight:700; color:var(--muted); line-height:1.5; max-width:780px}
 
   /* ---------- controls ---------- */
@@ -299,8 +297,8 @@
   <div id="beat"><div class="bg"></div><div class="burst"></div><div id="beatArt"></div>
     <div class="tx"><div class="k" id="bK"></div><div class="b" id="bB"></div><div class="s" id="bS"></div><div class="pills" id="bP"></div></div></div>
 
-  <div id="sum"><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div>
-    <div class="col cs"><h4>CONSTRUCTORS</h4><div class="cars" id="sumCars"></div><div class="stats" id="sumStats"></div><div class="fn" id="sumFn"></div></div></div>
+  <div id="sum"><canvas id="sumGlobe"></canvas><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div>
+    <div class="col cs"><h4>CONSTRUCTORS</h4><div class="fn" id="sumFn"></div><div class="cars" id="sumCars"></div></div></div>
   <div id="open"><div><div class="a">FORMULA 1 · <span id="openY"></span></div><div class="n">The<b>Season</b></div><div class="c" id="openC"></div></div>
     <div id="lineup"><h2>THE STARTING LINE-UP<span id="lineupN"></span></h2><div id="luName"></div><div class="lu-row" id="lineupRow"></div></div></div>
 
@@ -340,6 +338,9 @@ const lerp = (a,b,t) => a+(b-a)*t;
 const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const fmtD = s => { const d = new Date(s+"T12:00:00Z"); return d.getUTCDate()+" "+MON[d.getUTCMonth()]; };
 const fig = slug => `${IMG}img/figs/${slug}.png`;
+// true when black text reads better than white on this colour (WCAG relative luminance > .179)
+const INK = hex => { const [r,g,b] = [1,3,5].map(k => { const v = parseInt(hex.slice(k,k+2),16)/255; return v<=.03928 ? v/12.92 : ((v+.055)/1.055)**2.4; });
+  return .2126*r + .7152*g + .0722*b > .179; };
 const KEY = "f1-season-film";
 const qs = new URLSearchParams(location.search);
 // winners' team radio on the podium: on by default, the control bar's radio button turns it off (remembered)
@@ -420,7 +421,7 @@ C.wn = ctr("wn","WINNERS", v=>Odo(v,1));
 C.ld = ctr("lead","LEADER", v=>{ const p=document.createElement("span"); p.className="pre"; v.appendChild(p); const o=Odo(v,3);
   return {set(code, pts){ p.textContent = code||"—"; p.style.color = code ? DR[code].color : ""; o.set(pts); }}; });
 C.gp = ctr("gap","LEAD BY", v=>Odo(v,3));
-C.lf = ctr("left","POINTS LEFT", v=>Odo(v,3));
+C.lf = ctr("left","POINTS LEFT", v=>{ const o = Odo(v,3), f = document.createElement("span"); f.className = "fin"; v.appendChild(f); return o; });
 const leftBox = document.querySelector(".ctr.left");
 // Grand Prix laps and kilometres raced before round i (the winner's distance; sprints not counted)
 const CUML = [0], CUMK = [0];
@@ -429,8 +430,7 @@ RD.forEach((r,i) => { CUML.push(CUML[i] + r.laps); CUMK.push(CUMK[i] + r.laps*(r
 /* ================= calendar ================= */
 (function buildCal(){
   // " dk" when black text reads better than white on this colour (WCAG relative luminance > .179)
-  const ink = hex => { const [r,g,b] = [1,3,5].map(k => { const v = parseInt(hex.slice(k,k+2),16)/255; return v<=.03928 ? v/12.92 : ((v+.055)/1.055)**2.4; });
-    return .2126*r + .7152*g + .0722*b > .179 ? " dk" : ""; };
+  const ink = hex => INK(hex) ? " dk" : "";
   DATA.calendar.forEach(c => {
     const i = RD.findIndex(r => r.r===c.r), d = document.createElement("div");
     d.className = "cr" + (i<0 ? " todo" : " won" + ink(RD[i].podium[0].color)); d.id = "cr"+c.r;
@@ -698,19 +698,67 @@ function battles(r){
 function buildSummary(){
   const r = RD[RD.length-1], st = r.standings, cs = r.cstandings, fin = RD.length===DATA.total;
   $("sumH").textContent = fin ? `${Y} DRIVERS' CHAMPIONSHIP · FINAL` : `DRIVERS' CHAMPIONSHIP · AFTER ROUND ${r.r} OF ${DATA.total}`;
-  const spots = [{k:0, x:330, h:600}, {k:1, x:115, h:500}, {k:2, x:545, h:470}];
+  const dw = {}, tw = {}; RD.forEach(x => { const w = x.podium[0]; dw[w.code] = (dw[w.code]||0)+1; tw[w.team] = (tw[w.team]||0)+1; });
+  const wins = n => n ? `${n} WIN${n>1?"S":""}` : "NO WINS";
+  // P2 · P1 · P3, the plates as fixed 1-2-3 steps like the race podiums
+  const step = [{pw:240, ph:154}, {pw:220, ph:136}, {pw:220, ph:120}];
+  const plate = (k, c, name, pts, w) => `<div class="plate" style="--c:${c}; --pw:${step[k].pw}px; --ph:${step[k].ph}px"><div class="p">P${k+1}</div><div class="n">${name}</div><div class="v">${pts} PTS</div><div class="w">${wins(w)}</div></div>`;
+  const spots = [{k:0, x:375, h:600}, {k:1, x:130, h:500}, {k:2, x:620, h:470}];
   $("sumFigs").innerHTML = spots.map(s => { const x = st[s.k], d = DR[x.code];
-    return `<div class="fg" style="left:${s.x}px; --h:${s.h}px; --c:${d.color}; transform:translateX(-50%)"><img src="${fig(d.slug)}" alt="">
-      <div class="plate"><div class="p">P${s.k+1}</div><div class="n">${d.family}</div><div class="v">${x.pts} PTS</div></div></div>`; }).join("");
-  $("sumCars").innerHTML = cs.slice(0,3).map((c,k)=>`<div class="cc" style="--c:${TM[c.id].color}"><div class="p">${k+1}</div><img src="${IMG}img/cars/${TM[c.id].car}.png" alt=""><div><div class="n">${TM[c.id].name}</div><div class="v">${c.pts} PTS</div></div></div>`).join("");
-  const wins = {}; RD.forEach(x => wins[x.podium[0].code] = (wins[x.podium[0].code]||0)+1);
-  const top = Object.entries(wins).sort((a,b)=>b[1]-a[1])[0];
-  const cell = (k,v) => `<div><small>${k}</small>${v}</div>`;
-  $("sumStats").innerHTML = cell("GRANDS PRIX", `${RD.length}${fin?"":" / "+DATA.total}`) + cell("WINNERS", r.winners) + cell("MOST WINS", `${top[0]} · ${top[1]}`) +
-    cell("LAPS", CUML[RD.length].toLocaleString("en-US")) + cell("KM", Math.round(CUMK[RD.length]).toLocaleString("en-US")) +
-    cell("TITLE DECIDED", DATA.champRound ? `R${DATA.champRound}` : "OPEN");
+    return `<div class="fg" style="left:${s.x}px; --h:${s.h}px; transform:translateX(-50%)"><img src="${fig(d.slug)}" alt="">${plate(s.k, d.color, d.family, x.pts, dw[x.code])}</div>`; }).join("");
+  const cspots = [{k:0, x:385, w:232}, {k:1, x:145, w:212}, {k:2, x:625, w:212}];   // each car no wider than its plate
+  $("sumCars").innerHTML = cspots.map(s => { const c = cs[s.k], tm = TM[c.id];
+    return `<div class="cg" style="left:${s.x}px; --cw:${s.w}px; transform:translateX(-50%)"><img src="${IMG}img/cars/${tm.car}.png" alt="">${plate(s.k, tm.color, tm.name, c.pts, tw[c.id])}</div>`; }).join("");
+  $("sum").querySelectorAll(".plate .n").forEach(n => {
+    for(let f = 28; n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
   $("sumFn").textContent = fin ? "" : `Still to race: ${DATA.upcoming.map(u=>u.full).join(", ")}. ` + battles(r).filter(b=>b.k.startsWith("CONSTRUCTORS")).map(b=>`${b.k.replace("CONSTRUCTORS","Constructors'")}: ${b.v}`).join(" · ");
 }
+
+/* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
+const SG = (() => {
+  const W = 680, H = 640, cv = $("sumGlobe"), c = cv.getContext("2d"), R = 230, CX = 340, CY = 320;
+  cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
+  const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
+  const route = {type:"LineString", coordinates: RD.map(x => [x.lon, x.lat])};
+  const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
+  c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
+  const tags = RD.map(x => { const w = x.podium[0], t = `R${x.r} ${w.code}`;
+    return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
+  return function draw(alpha){
+    const spin = (performance.now()/1000*14) % 360, lon0 = 40 - spin;
+    pj.rotate([-lon0, -22]);
+    c.clearRect(0, 0, W, H); c.globalAlpha = alpha;
+    const glow = c.createRadialGradient(CX, CY, R*.96, CX, CY, R*1.14);
+    glow.addColorStop(0, "rgba(0,215,182,.22)"); glow.addColorStop(1, "rgba(0,215,182,0)");
+    c.fillStyle = glow; c.beginPath(); c.arc(CX, CY, R*1.14, 0, 7); c.fill();
+    const oc = c.createRadialGradient(CX-R*.35, CY-R*.4, R*.05, CX, CY, R);
+    oc.addColorStop(0, "#25252a"); oc.addColorStop(.7, "#121215"); oc.addColorStop(1, "#070708");
+    c.fillStyle = oc; c.beginPath(); path({type:"Sphere"}); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = .8; c.beginPath(); path(grat); c.stroke();
+    const m = MAP.lo; if(m){ c.fillStyle = "#34343b"; c.beginPath(); path(m.land); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = .6; c.beginPath(); path(m.bord); c.stroke(); }
+    c.strokeStyle = "rgba(0,215,182,.45)"; c.lineWidth = 1.6; c.beginPath(); path(route); c.stroke();
+    // pins + labels on the facing side, faded towards the rim
+    const ctr = pj.invert([CX, CY]), vis = [];
+    tags.forEach(g => { const d = d3.geoDistance(g.ll, ctr); if(d > Math.PI/2 - .05){ delete off[g.r]; return; }
+      const [x, y] = pj(g.ll), o = off[g.r] || (off[g.r] = {x:8, y:-g.h-6});
+      vis.push({g, x, y, a:clamp((Math.cos(d) - .08)/.3), lx:x+o.x, ly:y+o.y}); });
+    for(let it = 0; it < 8; it++){   // push overlapping labels apart, keep each near its pin
+      for(let i = 0; i < vis.length; i++) for(let j = i+1; j < vis.length; j++){ const A = vis[i], B = vis[j];
+        const ox = Math.min(A.lx+A.g.w, B.lx+B.g.w) - Math.max(A.lx, B.lx) + 3, oy = Math.min(A.ly+A.g.h, B.ly+B.g.h) - Math.max(A.ly, B.ly) + 3;
+        if(ox > 0 && oy > 0){ if(oy < ox){ const s = (A.ly < B.ly ? -1 : 1)*oy/2; A.ly += s; B.ly -= s; } else { const s = (A.lx < B.lx ? -1 : 1)*ox/2; A.lx += s; B.lx -= s; } } }
+      vis.forEach(v => { v.lx += (v.x + 8 - v.lx)*.04; v.ly += (v.y - v.g.h - 6 - v.ly)*.04; }); }
+    vis.forEach(v => { off[v.g.r] = {x:v.lx - v.x, y:v.ly - v.y}; });
+    vis.forEach(v => { c.globalAlpha = alpha*v.a;
+      const nx = clamp(v.x, v.lx, v.lx+v.g.w), ny = clamp(v.y, v.ly, v.ly+v.g.h);
+      if(Math.hypot(nx-v.x, ny-v.y) > 6){ c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(v.x, v.y); c.lineTo(nx, ny); c.stroke(); }
+      c.beginPath(); c.arc(v.x, v.y, 4.5, 0, 7); c.fillStyle = v.g.col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(0,0,0,.85)"; c.stroke(); });
+    vis.forEach(v => { c.globalAlpha = alpha*v.a;
+      c.fillStyle = v.g.col; c.beginPath(); c.roundRect(v.lx, v.ly, v.g.w, v.g.h, 4); c.fill();
+      c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, v.lx+6, v.ly+v.g.h/2+.5); });
+    c.globalAlpha = 1;
+  };
+})();
 
 function enter(sc){
   setRound(sc.e);
@@ -786,8 +834,9 @@ function frame(t){
   const sm = $("sum"); sm.style.display = sc.k==="summary" ? "block" : "none";   // "" would fall back to the CSS display:none
   $("stand").style.visibility = sc.k==="summary" ? "hidden" : "visible";   // its bottom rows would peek out under the summary
   if(sc.k==="summary"){ const q = eOut(clamp(el/.8)); sm.style.opacity = q;
-    sm.querySelectorAll(".fg,.cc,.stats div").forEach((c,i)=>{ const qi = eOut(clamp((el-.3-i*.12)/.6)); c.style.opacity = qi;
-      c.style.transform = (c.classList.contains("fg") ? "translateX(-50%) " : "") + `translateY(${(1-qi)*30}px)`; }); }
+    sm.querySelectorAll(".fg,.cg").forEach((c,i)=>{ const qi = eOut(clamp((el-.3-i*.12)/.6)); c.style.opacity = qi;
+      c.style.transform = `translateX(-50%) translateY(${(1-qi)*30}px)`; });
+    SG(eOut(clamp((el-.2)/1))); }
   // counters
   const S = standAt(t), r = S.i>=0 ? RD[S.i] : null, rp = S.i>0 ? RD[S.i-1] : null, after = S.q>=.5;
   const roundNo = sc.k==="open" ? 0 : sc.k==="fly" ? (sc.e ? VEN[sc.e-1].r : 0) : Math.min(e.r, RD[RD.length-1].r);
@@ -805,6 +854,9 @@ function frame(t){
   C.lp.set(CUML[nDone] + lapsIn);
   C.km.set(CUMK[nDone] + lapsIn*(rr ? rr.km||0 : 0));
   leftBox.classList.toggle("done", !!(cur && DATA.champRound && cur.r >= DATA.champRound));
+  const sumFin = sc.k==="summary" && !!DATA.champRound;
+  if(leftBox.classList.contains("fin") !== sumFin){ leftBox.classList.toggle("fin", sumFin);
+    leftBox.querySelector(".k").textContent = sumFin ? "TITLE DECIDED" : "POINTS LEFT"; leftBox.querySelector(".fin").textContent = "R" + DATA.champRound; }
   drawStand(t);
   // calendar
   RD.forEach((x,i) => { const c = $("cr"+x.r); const done = i < sc.e || (i===sc.e && (sc.k==="podium"&&after || sc.k==="beat")) || sc.k==="summary" || sc.k==="next";
