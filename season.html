@@ -722,7 +722,7 @@ const SG = (() => {
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
   const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
   const STEP = 1.15, SPIN = 14, BACK = 1.6, CYCLE = N*STEP + SPIN + BACK;   // one race every 1.15 s, one full turn with the whole season, then back to R1
-  let start = performance.now();
+  let start = performance.now(), lastUp = -1;
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
@@ -737,6 +737,7 @@ const SG = (() => {
     else if(k === 0) cen = view(LL[0]);
     else { cen = d3.geoInterpolate(view(LL[k-1]), view(LL[k]))(u); part = d3.geoInterpolate(LL[k-1], LL[k])(u); upto = u < 1 ? k-1 : k; }
     if(ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
+    if(upto !== lastUp && alpha > .05){ if(ph < N*STEP) SND.ping(upto, N); lastUp = upto; }   // a short pluck as each race lands
     pj.rotate([-cen[0], -cen[1]]);
     c.clearRect(0, 0, W, H); c.globalAlpha = alpha;
     const glow = c.createRadialGradient(CX, CY, R*.96, CX, CY, R*1.14);
@@ -775,7 +776,7 @@ const SG = (() => {
       c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, v.lx+6, v.ly+v.g.h/2+.5); });
     c.globalAlpha = 1;
   }
-  draw.reset = () => { start = performance.now(); for(const r in off) delete off[r]; };
+  draw.reset = () => { start = performance.now(); lastUp = -1; for(const r in off) delete off[r]; };
   return draw;
 })();
 
@@ -889,7 +890,7 @@ const fmtT = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0"
 const SND = (() => {
   const NAMES = ["sfx_bed","sfx_whoosh","sfx_boom","sfx_win","sfx_roar","sfx_fanfare","sfx_closing",
                  "engine_pull","engine_shift","engine_flat","engine_brake","engine_exit","engine_full"];
-  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return {tick(){}, run(){}, toggle(){}, stream(){ return null; }, on:false};
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return {tick(){}, run(){}, toggle(){}, ping(){}, stream(){ return null; }, on:false};
   const ac = new AC(), master = ac.createGain(), bedG = ac.createGain(), buf = {};
   master.gain.value = 0; bedG.gain.value = .25; bedG.connect(master); master.connect(ac.destination);
   for(const k in DATA.radio) NAMES.push("radio_"+k);
@@ -954,14 +955,26 @@ const SND = (() => {
     if(sc.k==="summary") cues.push({t:sc.t0+.2, f:()=>play("sfx_closing",.8,{max:9})});
   });
   cues.sort((a,b)=>a.t-b.t);
+  // the summary globe's pins: a short soft pluck per race, climbing a pentatonic scale through the season.
+  // Own output (not the master, which falls silent when the film stops), so the replay keeps its sound after the end.
+  const pg = ac.createGain(); pg.gain.value = 1; pg.connect(ac.destination);
+  const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function ping(i, n){
+    if(!on || !live()) return;
+    const at = ac.currentTime, f = 392 * 2 ** (PENT[Math.round(i/(n-1)*(PENT.length-1))]/12);
+    [[f, "triangle", .16, .32], [f*2, "sine", .05, .18]].forEach(([fr, ty, v, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = fr; o.connect(g); g.connect(pg);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at+.006); g.gain.exponentialRampToValueAtTime(.0005, at+d);
+      o.start(at); o.stop(at+d+.02); });
+  }
   function run(v){ running = v && on;
     master.gain.cancelScheduledValues(ac.currentTime);
     master.gain.setTargetAtTime(running ? 1 : 0, ac.currentTime, running ? .25 : .08); }
   return {
     get on(){ return on; },
     toggle(){ on = !on; try{ localStorage.setItem("f1-season-film-sound", on?"1":"0"); }catch(e){} run(playing); unlock(); },
-    run,
-    stream(){ if(!SND.dest){ SND.dest = ac.createMediaStreamDestination(); master.connect(SND.dest); } return SND.dest.stream; },
+    run, ping,
+    stream(){ if(!SND.dest){ SND.dest = ac.createMediaStreamDestination(); master.connect(SND.dest); pg.connect(SND.dest); } return SND.dest.stream; },
     tick(t0, t1, sc){
       hintEl.classList.toggle("show", running && !live());
       if(!running) return; bedPump();
