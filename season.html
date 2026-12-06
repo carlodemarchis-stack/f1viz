@@ -335,9 +335,9 @@ const fmtD = s => { const d = new Date(s+"T12:00:00Z"); return d.getUTCDate()+" 
 const fig = slug => `${IMG}img/figs/${slug}.png`;
 const KEY = "f1-season-film";
 const qs = new URLSearchParams(location.search);
-// winners' team radio on the podium: off by default, the control bar's radio button (or ?radio) turns it on
+// winners' team radio on the podium: on by default, the control bar's radio button turns it off (remembered)
 const RADIO_KEY = "f1-season-film-radio";
-const RADIO_ON = qs.has("radio") || (() => { try{ return localStorage.getItem(RADIO_KEY)==="1"; }catch(e){ return false; } })();
+const RADIO_ON = qs.has("radio") || (() => { try{ return localStorage.getItem(RADIO_KEY)!=="0"; }catch(e){ return true; } })();
 if(qs.has("rec")) document.body.classList.add("rec","clean");
 const PRE = [...new Set(RD.flatMap(r => r.podium.map(p => p.code)))].map(c => { const im = new Image(); im.src = fig(DR[c].slug); return im; });
 
