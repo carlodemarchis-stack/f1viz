@@ -721,8 +721,9 @@ const SG = (() => {
   cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
   const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
-  const STEP = 1.15, SPIN = 14, BACK = 1.6, CYCLE = N*STEP + SPIN + BACK;   // one race every 1.15 s, one full turn with the whole season, then back to R1
-  let start = performance.now(), lastUp = -1;
+  // one race every 1.15 s, one full turn with the whole season, a tremble that shakes the tags off like leaves, then back to R1
+  const STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 1.4, CYCLE = N*STEP + SPIN + FALL + BACK;
+  let start = performance.now(), lastUp = -1, leaves = null, lastVis = [];
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
@@ -730,16 +731,20 @@ const SG = (() => {
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
   function draw(alpha){
     const ph = ((performance.now() - start)/1000) % CYCLE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
-    let cen, upto = k, part = null, fade = 1;
-    if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), b = clamp((ph - N*STEP - SPIN)/BACK);
-      if(b <= 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
-      else { cen = d3.geoInterpolate(a, view(LL[0]))(ease(b)); fade = 1 - clamp(b*2); } }   // then back to Melbourne for the next lap
+    let cen, upto = k, part = null, fade = 1, fallT = null;
+    if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, b = clamp((f - FALL)/BACK);
+      if(f < 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
+      else if(b <= 0){ cen = a; fallT = f; fade = 1 - clamp((f - 1)/2); }   // tremble, the tags fall
+      else { cen = d3.geoInterpolate(a, view(LL[0]))(ease(b)); fade = 0; } }   // then back to Melbourne for the next lap
     else if(k === 0) cen = view(LL[0]);
     else { cen = d3.geoInterpolate(view(LL[k-1]), view(LL[k]))(u); part = d3.geoInterpolate(LL[k-1], LL[k])(u); upto = u < 1 ? k-1 : k; }
     if(ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
+    if(fallT === null) leaves = null;
     if(upto !== lastUp && alpha > .05){ if(ph < N*STEP) SND.ping(upto, N); lastUp = upto; }   // a short pluck as each race lands
     pj.rotate([-cen[0], -cen[1]]);
     c.clearRect(0, 0, W, H); c.globalAlpha = alpha;
+    const sh = fallT === null ? 0 : 5*clamp(1 - fallT/1.1), tn = performance.now()/1000;   // the tremble, strongest at first
+    c.save(); c.translate(sh*Math.sin(tn*57), sh*Math.cos(tn*43));
     const glow = c.createRadialGradient(CX, CY, R*.96, CX, CY, R*1.14);
     glow.addColorStop(0, "rgba(0,215,182,.22)"); glow.addColorStop(1, "rgba(0,215,182,0)");
     c.fillStyle = glow; c.beginPath(); c.arc(CX, CY, R*1.14, 0, 7); c.fill();
@@ -766,17 +771,26 @@ const SG = (() => {
     vis.forEach(v => { off[v.g.r] = {x:v.lx - v.x, y:v.ly - v.y}; });
     vis.forEach(v => { c.globalAlpha = alpha*v.a*fade;
       const nx = clamp(v.x, v.lx, v.lx+v.g.w), ny = clamp(v.y, v.ly, v.ly+v.g.h);
-      if(Math.hypot(nx-v.x, ny-v.y) > 6){ c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(v.x, v.y); c.lineTo(nx, ny); c.stroke(); }
+      if(fallT === null && Math.hypot(nx-v.x, ny-v.y) > 6){ c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(v.x, v.y); c.lineTo(nx, ny); c.stroke(); }
       c.beginPath(); c.arc(v.x, v.y, 4.5, 0, 7); c.fillStyle = v.g.col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(0,0,0,.85)"; c.stroke();
       if(v.g.r === RD[upto].r && ph < N*STEP){ const q = (performance.now()/1000*1.3) % 1;   // the newest race pulses
         c.beginPath(); c.arc(v.x, v.y, 6 + q*22, 0, 7); c.strokeStyle = `rgba(255,255,255,${.6*(1-q)})`; c.lineWidth = 2; c.stroke(); } });
-    vis.forEach(v => { c.globalAlpha = alpha*v.a*fade;
-      c.fillStyle = v.g.col; c.beginPath(); c.roundRect(v.lx, v.ly, v.g.w, v.g.h, 4); c.fill();
+    const tag = (v, x, y) => { c.fillStyle = v.g.col; c.beginPath(); c.roundRect(x, y, v.g.w, v.g.h, 4); c.fill();
       if(v.g.r === RD[upto].r && ph < N*STEP){ c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
-      c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, v.lx+6, v.ly+v.g.h/2+.5); });
-    c.globalAlpha = 1;
+      c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, x+6, y+v.g.h/2+.5); };
+    if(fallT === null){ vis.forEach(v => { c.globalAlpha = alpha*v.a*fade; tag(v, v.lx, v.ly); }); lastVis = vis; }
+    else {   // like a tree letting go of its leaves: each tag drops at its own moment, sways, turns and fades
+      if(!leaves) leaves = lastVis.map((v, i) => ({...v, s:((v.g.r*7919) % 97)/97}));
+      leaves.forEach(v => { const t = fallT - (.25 + v.s*1.5);
+        let x = v.lx, y = v.ly, rot = 0, a = v.a;
+        if(t > 0){ y += 150*t*t + 10*t; x += Math.sin(t*4.2 + v.s*9)*16*Math.min(1, t*2) + (v.s - .5)*70*t;
+          rot = (v.s - .5)*2.4*t + Math.sin(t*5 + v.s*7)*.35; a *= 1 - clamp((t - .5)/1.2); }
+        if(a <= 0) return;
+        c.globalAlpha = alpha*a; c.save(); c.translate(x + v.g.w/2, y + v.g.h/2); c.rotate(rot); tag(v, -v.g.w/2, -v.g.h/2); c.restore(); });
+    }
+    c.globalAlpha = 1; c.restore();
   }
-  draw.reset = () => { start = performance.now(); lastUp = -1; for(const r in off) delete off[r]; };
+  draw.reset = () => { start = performance.now(); lastUp = -1; leaves = null; for(const r in off) delete off[r]; };
   return draw;
 })();
 
@@ -857,6 +871,7 @@ function frame(t){
     sm.querySelectorAll(".fg,.cg").forEach((c,i)=>{ const qi = eOut(clamp((el-.3-i*.12)/.6)); c.style.opacity = qi;
       c.style.transform = `translateX(-50%) translateY(${(1-qi)*30}px)`; });
     SG(eOut(clamp((el-.2)/1))); }
+  SND.hum(sc.k==="summary");
   // counters
   const S = standAt(t), r = S.i>=0 ? RD[S.i] : null, rp = S.i>0 ? RD[S.i-1] : null, after = S.q>=.5;
   const roundNo = sc.k==="open" ? 0 : sc.k==="fly" ? (sc.e ? VEN[sc.e-1].r : 0) : Math.min(e.r, RD[RD.length-1].r);
@@ -890,7 +905,7 @@ const fmtT = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0"
 const SND = (() => {
   const NAMES = ["sfx_bed","sfx_whoosh","sfx_boom","sfx_win","sfx_roar","sfx_fanfare","sfx_closing",
                  "engine_pull","engine_shift","engine_flat","engine_brake","engine_exit","engine_full"];
-  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return {tick(){}, run(){}, toggle(){}, ping(){}, stream(){ return null; }, on:false};
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return {tick(){}, run(){}, toggle(){}, ping(){}, hum(){}, stream(){ return null; }, on:false};
   const ac = new AC(), master = ac.createGain(), bedG = ac.createGain(), buf = {};
   master.gain.value = 0; bedG.gain.value = .25; bedG.connect(master); master.connect(ac.destination);
   for(const k in DATA.radio) NAMES.push("radio_"+k);
@@ -959,6 +974,19 @@ const SND = (() => {
   // Own output (not the master, which falls silent when the film stops), so the replay keeps its sound after the end.
   const pg = ac.createGain(); pg.gain.value = 1; pg.connect(ac.destination);
   const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  // a quiet onboard engine under the summary globe (the canned F1 bed, crossfaded end to end), as long as the summary shows
+  const humG = ac.createGain(); humG.gain.value = 0; humG.connect(pg); let humNext = 0, humOn = false;
+  function hum(v){
+    v = v && on && live();
+    if(v !== humOn){ humOn = v; humG.gain.cancelScheduledValues(ac.currentTime); humG.gain.setTargetAtTime(v ? .11 : 0, ac.currentTime, v ? .8 : .3); if(!v) humNext = 0; }
+    const b = buf.engine_full; if(!v || !b) return; const now = ac.currentTime;
+    if(humNext && humNext > now + 1) return;
+    const at = Math.max(now, humNext), src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = b; src.connect(g); g.connect(humG);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at+XF);
+    g.gain.setValueAtTime(1, at+b.duration-XF); g.gain.linearRampToValueAtTime(0, at+b.duration);
+    src.start(at); src.stop(at+b.duration+.05); humNext = at + b.duration - XF;
+  }
   function ping(i, n){
     if(!on || !live()) return;
     const at = ac.currentTime, f = 392 * 2 ** (PENT[Math.round(i/(n-1)*(PENT.length-1))]/12);
@@ -973,7 +1001,7 @@ const SND = (() => {
   return {
     get on(){ return on; },
     toggle(){ on = !on; try{ localStorage.setItem("f1-season-film-sound", on?"1":"0"); }catch(e){} run(playing); unlock(); },
-    run, ping,
+    run, ping, hum,
     stream(){ if(!SND.dest){ SND.dest = ac.createMediaStreamDestination(); master.connect(SND.dest); pg.connect(SND.dest); } return SND.dest.stream; },
     tick(t0, t1, sc){
       hintEl.classList.toggle("show", running && !live());
