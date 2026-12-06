@@ -96,13 +96,14 @@
   #podium{position:absolute; left:0; right:0; bottom:0; height:700px; pointer-events:none}
   .pod{position:absolute; bottom:0; display:flex; flex-direction:column; align-items:center; opacity:0}
   .pod img{height:var(--h); width:auto; filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))}
-  .pod .plate{position:absolute; bottom:18px; min-width:190px; padding:10px 16px 11px; border-radius:12px; text-align:center;
+  .pod .plate{position:absolute; bottom:18px; box-sizing:border-box; width:184px; height:var(--ph); padding:10px 12px 11px; border-radius:12px; text-align:center; overflow:hidden;   /* fixed podium steps: P1 > P2 > P3 whatever the text */
     background:rgba(0,0,0,.9); border:1px solid var(--line); border-top:4px solid var(--c); box-shadow:0 16px 40px rgba(0,0,0,.6)}
   .pod .plate .p{font-size:13px; font-weight:800; letter-spacing:.2em; color:var(--muted)}
   .pod .plate .n{margin-top:3px; font-size:26px; font-weight:800; letter-spacing:-.01em; text-transform:uppercase; white-space:nowrap}
   .pod .plate .t{margin-top:2px; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:.06em}
   .pod .plate .g{margin-top:6px; font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--c)}
   .pod.p1 .plate .n{font-size:32px}
+  .pod.p1 .plate{width:218px; --ph:154px} .pod.p2 .plate{--ph:136px} .pod.p3 .plate{--ph:120px}
   .pod.p1 .plate{border-color:rgba(242,193,78,.4); border-top-color:var(--c)}
   #stamp{position:absolute; left:476px; top:196px; padding:10px 18px; border:3px solid var(--gold); border-radius:12px; color:var(--gold);
     font-size:22px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; transform:rotate(-6deg); opacity:0; background:rgba(0,0,0,.6)}
@@ -630,6 +631,8 @@ function buildPodium(e){
     return `<div class="pod p${s.k+1}" data-k="${s.k}" style="left:${s.x}px; --h:${s.h}px; --c:${p.color}; transform:translateX(-50%)">
       <img src="${fig(d.slug)}" alt="">
       <div class="plate"><div class="p">P${s.k+1} · ${p.pts!=null ? "+"+p.pts+" PTS" : ""}</div><div class="n">${d.family}</div><div class="t">${TM[p.team]?.name||d.teamName}</div>${g?`<div class="g">${g}</div>`:""}</div></div>`; }).join("");
+  $("podium").querySelectorAll(".plate .n").forEach(n => {   // a long name shrinks to fit its plate
+    for(let f = parseFloat(getComputedStyle(n).fontSize); n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
 }
 
 /* ================= special beats ================= */
