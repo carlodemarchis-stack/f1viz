@@ -223,10 +223,11 @@
   /* season-loop.html: the summary card on its own, everything else of the film hidden */
   .loop #globeBox,.loop #evTitle,.loop #track,.loop #fly,.loop #hero,.loop #photo,.loop #ghost,.loop #pills,.loop #lights,.loop #lapc,.loop #chartBox,
   .loop #podium,.loop #stamp,.loop #wradio,.loop #stand,.loop #beat,.loop #open,
-  .loop #restart,.loop #prev,.loop #play,.loop #next,.loop #tm,.loop #spd,.loop #rad,.loop #recBtn{display:none!important}
+  .loop #restart,.loop #prev,.loop #next,.loop #tm,.loop #spd,.loop #rad{display:none!important}
   .loop #sum{display:block!important; background:none}
   .loop .cr{cursor:default}
   #sum .fg.chg, #sum .cg.chg{animation:podIn .55s cubic-bezier(.2,.8,.2,1)}
+  #sum .fg.drop, #sum .cg.drop{transition:transform 1s cubic-bezier(.55,0,.9,.45), opacity 1s; transform:translateX(-50%) translateY(115%)!important; opacity:0}
   @keyframes podIn{from{opacity:0; transform:translateX(-50%) translateY(26px)} to{opacity:1; transform:translateX(-50%)}}
   #sumGlobe{position:absolute; left:700px; top:20px; width:680px; height:620px}
   #sum .fn{margin-top:22px; font-size:15px; font-weight:700; color:var(--muted); line-height:1.5; max-width:780px}
@@ -724,7 +725,8 @@ function buildSummary(i = RD.length-1){
       return {who:c.id, box:$("sumCars"), plate:plate(s.k, tm.color, tm.name, c.pts, tw[c.id]),
         html:p => `<div class="cg" style="left:${s.x}px; --cw:${s.w}px; transform:translateX(-50%)"><img src="${IMG}img/cars/${tm.car}.png" alt="">${p}</div>`}; })];
   const fresh = !sumWho.length || $("sumFigs").children.length !== 3 || $("sumCars").children.length !== 3;
-  if(fresh){ $("sumFigs").innerHTML = slots.slice(0,3).map(x => x.html(x.plate)).join(""); $("sumCars").innerHTML = slots.slice(3).map(x => x.html(x.plate)).join(""); }
+  if(fresh){ $("sumFigs").innerHTML = slots.slice(0,3).map(x => x.html(x.plate)).join(""); $("sumCars").innerHTML = slots.slice(3).map(x => x.html(x.plate)).join("");
+    if(LOOP) $("sum").querySelectorAll(".fg,.cg").forEach(el => el.classList.add("chg")); }
   else slots.forEach((x, j) => { const el = x.box.children[j % 3];
     if(sumWho[j] === x.who){ el.querySelector(".plate").outerHTML = x.plate; return; }   // same driver/team: only the numbers change
     const t = document.createElement("template"); t.innerHTML = x.html(x.plate); const nu = t.content.firstElementChild;
@@ -743,6 +745,8 @@ const SG = (() => {
   const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
   // one race every 1.15 s, one full turn with the whole season, a tremble that shakes the tags off like leaves, then back to R1
   const STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 1.4, CYCLE = N*STEP + SPIN + FALL + BACK;
+  let paused = false, pausedAt = 0;
+  const clock = () => paused ? pausedAt : performance.now();
   let start = performance.now(), lastUp = -1, leaves = null, lastVis = [];
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
@@ -750,7 +754,7 @@ const SG = (() => {
   const tags = RD.map(x => { const w = x.podium[0], t = `R${x.r} ${w.code}`;
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
   function draw(alpha){
-    const ph = ((performance.now() - start)/1000) % CYCLE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
+    const ph = ((clock() - start)/1000) % CYCLE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
     let cen, upto = k, part = null, fade = 1, fallT = null;
     if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, b = clamp((f - FALL)/BACK);
       if(f < 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
@@ -809,9 +813,12 @@ const SG = (() => {
         c.globalAlpha = alpha*a; c.save(); c.translate(x + v.g.w/2, y + v.g.h/2); c.rotate(rot); tag(v, -v.g.w/2, -v.g.h/2); c.restore(); });
     }
     c.globalAlpha = 1; c.restore();
-    return {upto, replay: ph < N*STEP};
+    return {upto, replay: ph < N*STEP, fallT};
   }
-  draw.reset = () => { start = performance.now(); lastUp = -1; leaves = null; for(const r in off) delete off[r]; };
+  draw.reset = () => { start = clock(); lastUp = -1; leaves = null; for(const r in off) delete off[r]; };
+  draw.pause = v => { if(v && !paused){ pausedAt = performance.now(); paused = true; }
+    else if(!v && paused){ start += performance.now() - pausedAt; paused = false; } };
+  draw.cycle = CYCLE;
   return draw;
 })();
 
@@ -1074,7 +1081,7 @@ addEventListener("touchend", () => { const n = Date.now();
 $("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $("recBtn").onclick = () => record();
 addEventListener("keydown", ev => {
-  if(LOOP && !["m","M","f","F","h","H","Escape"].includes(ev.key)) return;
+  if(LOOP && !["m","M","f","F","h","H","Escape"," ","r","R"].includes(ev.key)) return;
   if(REC){ if(ev.key==="Escape") REC.end(true); ev.preventDefault(); return; }
   if(ev.key===" "){ ev.preventDefault(); $("play").click(); }
   else if(ev.key==="ArrowRight") jump(1); else if(ev.key==="ArrowLeft") jump(-1);
@@ -1092,7 +1099,7 @@ let REC = null;
 $("recBtn").hidden = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
 async function record(){
   if(REC) return;
-  setPlaying(false);
+  if(!LOOP) setPlaying(false);
   let cap;
   try{ cap = await navigator.mediaDevices.getDisplayMedia({ video:{frameRate:{ideal:60}}, audio:false,
          preferCurrentTab:true, selfBrowserSurface:"include", surfaceSwitching:"exclude", monitorTypeSurfaces:"exclude" }); }
@@ -1108,19 +1115,22 @@ async function record(){
   mr.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
   const tidy = () => { cap.getTracks().forEach(t => t.stop());
     document.body.classList.remove("rec","clean"); document.title = title;
-    speed = spd0; $("spd").textContent = speed+"×"; REC = null; save(); };
+    speed = spd0; $("spd").textContent = speed+"×"; REC = null; save(); if(LOOP) setLoopPlaying(true); };
   mr.onstop = () => { tidy();
     const a = document.createElement("a"), ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
     a.href = URL.createObjectURL(new Blob(chunks, {type:mime.split(";")[0] || "video/webm"}));
-    a.download = `F1-${Y}-season-film.${ext}`; a.click();
+    a.download = `F1-${Y}-season-${LOOP ? "loop" : "film"}.${ext}`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
   };
   let done = false;
   REC = { end(now){ if(done) return; done = true;
-    setPlaying(false); if(mr.state==="inactive") return tidy();
+    if(!LOOP) setPlaying(false); if(mr.state==="inactive") return tidy();
     setTimeout(() => mr.stop(), now ? 0 : 2500); } };
   vt.addEventListener("ended", () => REC && REC.end(true));
   document.body.classList.add("rec","clean"); document.title = "● REC — " + title;
+  if(LOOP){ setLoopPlaying(true); loopRestart(); SG.pause(true);    // hold on R1 while the recorder starts
+    await new Promise(r => setTimeout(r, 900)); if(done) return;
+    mr.start(1000); SG.pause(false); setTimeout(() => REC && REC.end(true), SG.cycle*1000 + 300); return; }
   speed = 1; $("spd").textContent = "1×"; seek(0); frame(0);
   await new Promise(r => setTimeout(r, 900));
   if(done) return;
@@ -1147,10 +1157,23 @@ function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080), st = $("s
   st.style.transform = `scale(${s}) translate(-50%,-50%)`; st.style.transformOrigin = "0 0"; }
 addEventListener("resize", fit); fit();
 /* the loop page: the globe replays the season and everything on the card follows it round by round */
-let loopAt = -2;
+let loopAt = -2, loopPlaying = true, cleared = false;
+function setLoopPlaying(v){ loopPlaying = v; SG.pause(!v);
+  $("playIcon").innerHTML = v ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>'; }
+function loopRestart(){ SG.reset(); loopAt = -2; cleared = false; sumWho = []; }
+// the season over: drivers and cars slide away, every number back to the start
+function clearCard(){ cleared = true;
+  $("sum").querySelectorAll(".fg,.cg").forEach((el, j) => { el.style.transitionDelay = (j%3)*.12 + (j>2 ? .2 : 0) + "s"; el.classList.remove("chg"); el.classList.add("drop"); });
+  C.rd.set(0); C.lp.set(0); C.km.set(0); C.wn.set(0); C.ld.set(null, 0); C.gp.set(0); C.lf.set(DATA.left0);
+  leftBox.classList.remove("done", "fin"); leftBox.querySelector(".k").textContent = "POINTS LEFT";
+  RD.forEach(x => $("cr"+x.r).classList.remove("done", "cur"));
+  $("sumH").textContent = `${Y} DRIVERS' CHAMPIONSHIP`; sumWho = []; }
 function seasonLoop(){
   const g = SG(1), i = g.upto;
-  if(i !== loopAt){ loopAt = i; const r = RD[i], st = r.standings;
+  if(g.fallT !== null && g.fallT > .7 && !cleared) clearCard();
+  if(g.fallT === null && !g.replay && cleared){ /* turning back to R1: stay clear */ }
+  else if(g.replay && cleared && i === 0){ cleared = false; loopAt = -2; }
+  if(!cleared && i !== loopAt){ loopAt = i; const r = RD[i], st = r.standings;
     buildSummary(i);
     C.rd.set(r.r); C.lp.set(CUML[i+1]); C.km.set(CUMK[i+1]); C.wn.set(r.winners);
     C.ld.set(st[0].code, st[0].pts); C.gp.set(st[0].pts - st[1].pts); C.lf.set(r.dleft);
@@ -1158,11 +1181,13 @@ function seasonLoop(){
     leftBox.classList.toggle("done", fin); leftBox.classList.toggle("fin", fin);
     leftBox.querySelector(".k").textContent = fin ? "TITLE DECIDED" : "POINTS LEFT"; leftBox.querySelector(".fin").textContent = "R" + DATA.champRound;
     RD.forEach((x, j) => { const c = $("cr"+x.r); c.classList.toggle("done", j <= i); c.classList.toggle("cur", j === i && g.replay); }); }
-  SND.hum(true);
+  SND.hum(loopPlaying);
   $("sndHint").classList.toggle("show", SND.on && !SND.live);
   requestAnimationFrame(seasonLoop);
 }
-if(LOOP){ document.title = `F1viz — The ${Y} Season in a Loop`; requestAnimationFrame(seasonLoop); }
+if(LOOP){ document.title = `F1viz — The ${Y} Season in a Loop`;
+  $("play").onclick = () => setLoopPlaying(!loopPlaying); setLoopPlaying(true);
+  requestAnimationFrame(seasonLoop); }
 else requestAnimationFrame(loop);
 </script>
 <script defer src="https://dataviz.aguywithascarf.com/ver.js"></script>
