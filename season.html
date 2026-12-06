@@ -235,7 +235,8 @@
   #recBtn{color:#ff5a4f !important}
   .tm{min-width:110px; text-align:center; font-size:14px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
   .tm b{color:#fff}
-  body.clean .controls, body.clean #credit{display:none}
+  body.clean .controls, body.clean #credit, body.clean #ver{display:none}
+  #ver{position:absolute; left:48px; bottom:30px; z-index:9; font-size:13px; font-weight:700; letter-spacing:.04em; color:var(--muted)}
   #ctlHint,#sndHint{position:absolute; left:50%; bottom:28px; transform:translateX(-50%); z-index:10; padding:8px 14px; border-radius:999px;
     background:rgba(0,0,0,.85); border:1px solid var(--line); font-size:14px; font-weight:700; color:var(--muted); opacity:0; transition:opacity .4s; pointer-events:none}
   #ctlHint.show{opacity:1}
@@ -297,6 +298,7 @@
   <div id="open"><div><div class="a">FORMULA 1 · <span id="openY"></span></div><div class="n">The<b>Season</b></div><div class="c" id="openC"></div></div>
     <div id="lineup"><h2>THE STARTING LINE-UP<span id="lineupN"></span></h2><div id="luName"></div><div class="lu-row" id="lineupRow"></div></div></div>
 
+  <a id="ver" class="agwas-ver bare" data-agwas-ver="f1" href="https://dataviz.aguywithascarf.com/releases/#f1" target="_blank" rel="noopener"></a>
   <div id="credit"><a href="https://aguywithascarf.com/" target="_blank" rel="noopener">A guy with a scarf</a> · data jolpica-f1 · formula1.com · OpenF1</div>
   <div id="ctlHint">Controls hidden · press H or double-click to show</div>
   <div id="sndHint">🔈 Click for sound</div>
@@ -996,6 +998,7 @@ function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080), st = $("s
 addEventListener("resize", fit); fit();
 requestAnimationFrame(loop);
 </script>
+<script defer src="https://dataviz.aguywithascarf.com/ver.js"></script>
 <!-- Umami --><script>try{/[?&#]noumami\b/.test(location.href)&&localStorage.setItem('umami.disabled','1')}catch(e){}</script><script defer src="https://m.aguywithascarf.com/k.js" data-website-id="1ad8252c-e7e7-4559-b6ab-3298ce6bd099"></script><!-- End Umami -->
 </body>
 </html>
