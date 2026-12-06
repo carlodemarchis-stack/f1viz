@@ -6225,6 +6225,41 @@
     ],
     "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_23_-_leaving_the_track_multiple_times.pdf",
     "sec": 5
+   },
+   {
+    "doc": 60,
+    "title": "Decision - Car 51 - Alleged failing to follow Race Directors Instructions - Practice Starts",
+    "pub": "06.12.26 18:22",
+    "num": 51,
+    "code": "CAM",
+    "driver": "Rafael Camara",
+    "team": "TGR Haas F1 Team",
+    "session": "Reconnaissance Laps",
+    "fact": "Car 51 crossed the white line at the Pit Exit Road during the reconnaissance laps.",
+    "breach": "Alleged Breach of Article 12.2.1.i of the FIA International Sporting Code and non- compliance with Race Director’s Event Note (item 8.1, document 31).",
+    "decision": "No further action.",
+    "kinds": [
+     "nfa"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_decision_-_car_51_-_alleged_failing_to_follow_race_directors_instructions_-_practice_starts.pdf"
+   },
+   {
+    "doc": 62,
+    "title": "Infringement - Car 1 - Leaving the track and gaining an advantage",
+    "pub": "06.12.26 18:35",
+    "num": 1,
+    "code": "NOR",
+    "driver": "Lando Norris",
+    "team": "McLaren Mastercard F1 Team",
+    "session": "Race",
+    "fact": "Car 1 left the track at Turn 6 at 18:29, while defending a position and gained a lasting advantage.",
+    "breach": "Breach of Article B1.8.6 of the FIA F1 Regulations.",
+    "decision": "5 second time penalty.",
+    "kinds": [
+     "time"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_1_-_leaving_the_track_and_gaining_an_advantage.pdf",
+    "sec": 5
    }
   ]
  }
