@@ -220,7 +220,7 @@
   #sum .plate .n{font-size:28px; font-weight:800; text-transform:uppercase; white-space:nowrap}
   #sum .plate .v{font-size:20px; font-weight:800; color:var(--c)}
   #sum .plate .w{margin-top:3px; font-size:12px; font-weight:800; letter-spacing:.18em; color:var(--muted)}
-  #sumGlobe{position:absolute; left:645px; top:10px; width:680px; height:640px}
+  #sumGlobe{position:absolute; left:700px; top:20px; width:680px; height:620px}
   #sum .fn{margin-top:22px; font-size:15px; font-weight:700; color:var(--muted); line-height:1.5; max-width:780px}
 
   /* ---------- controls ---------- */
@@ -711,22 +711,33 @@ function buildSummary(){
     return `<div class="cg" style="left:${s.x}px; --cw:${s.w}px; transform:translateX(-50%)"><img src="${IMG}img/cars/${tm.car}.png" alt="">${plate(s.k, tm.color, tm.name, c.pts, tw[c.id])}</div>`; }).join("");
   $("sum").querySelectorAll(".plate .n").forEach(n => {
     for(let f = 28; n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
+  SG.reset();   // the globe starts the season from R1 each time the summary comes up
   $("sumFn").textContent = fin ? "" : `Still to race: ${DATA.upcoming.map(u=>u.full).join(", ")}. ` + battles(r).filter(b=>b.k.startsWith("CONSTRUCTORS")).map(b=>`${b.k.replace("CONSTRUCTORS","Constructors'")}: ${b.v}`).join(" · ");
 }
 
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
 const SG = (() => {
-  const W = 680, H = 640, cv = $("sumGlobe"), c = cv.getContext("2d"), R = 230, CX = 340, CY = 320;
+  const W = 680, H = 620, cv = $("sumGlobe"), c = cv.getContext("2d"), R = 212, CX = 340, CY = 310;
   cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
-  const route = {type:"LineString", coordinates: RD.map(x => [x.lon, x.lat])};
+  const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
+  const STEP = 1.15, SPIN = 14, BACK = 1.6, CYCLE = N*STEP + SPIN + BACK;   // one race every 1.15 s, one full turn with the whole season, then back to R1
+  let start = performance.now();
+  const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
   const tags = RD.map(x => { const w = x.podium[0], t = `R${x.r} ${w.code}`;
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
-  return function draw(alpha){
-    const spin = (performance.now()/1000*14) % 360, lon0 = 40 - spin;
-    pj.rotate([-lon0, -22]);
+  function draw(alpha){
+    const ph = ((performance.now() - start)/1000) % CYCLE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
+    let cen, upto = k, part = null, fade = 1;
+    if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), b = clamp((ph - N*STEP - SPIN)/BACK);
+      if(b <= 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
+      else { cen = d3.geoInterpolate(a, view(LL[0]))(ease(b)); fade = 1 - clamp(b*2); } }   // then back to Melbourne for the next lap
+    else if(k === 0) cen = view(LL[0]);
+    else { cen = d3.geoInterpolate(view(LL[k-1]), view(LL[k]))(u); part = d3.geoInterpolate(LL[k-1], LL[k])(u); upto = u < 1 ? k-1 : k; }
+    if(ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
+    pj.rotate([-cen[0], -cen[1]]);
     c.clearRect(0, 0, W, H); c.globalAlpha = alpha;
     const glow = c.createRadialGradient(CX, CY, R*.96, CX, CY, R*1.14);
     glow.addColorStop(0, "rgba(0,215,182,.22)"); glow.addColorStop(1, "rgba(0,215,182,0)");
@@ -737,10 +748,13 @@ const SG = (() => {
     c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = .8; c.beginPath(); path(grat); c.stroke();
     const m = MAP.lo; if(m){ c.fillStyle = "#34343b"; c.beginPath(); path(m.land); c.fill();
       c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = .6; c.beginPath(); path(m.bord); c.stroke(); }
-    c.strokeStyle = "rgba(0,215,182,.45)"; c.lineWidth = 1.6; c.beginPath(); path(route); c.stroke();
+    const line = LL.slice(0, upto+1).concat(part ? [part] : []);
+    c.globalAlpha = alpha*fade;
+    if(line.length > 1){ c.strokeStyle = "rgba(0,215,182,.55)"; c.lineWidth = 1.8; c.beginPath(); path({type:"LineString", coordinates:line}); c.stroke(); }
+    if(part){ const q = pj(part); if(q && d3.geoDistance(part, cen) < Math.PI/2){ c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fillStyle = "#fff"; c.fill(); } }
     // pins + labels on the facing side, faded towards the rim
     const ctr = pj.invert([CX, CY]), vis = [];
-    tags.forEach(g => { const d = d3.geoDistance(g.ll, ctr); if(d > Math.PI/2 - .05){ delete off[g.r]; return; }
+    tags.forEach((g, i) => { const d = d3.geoDistance(g.ll, ctr); if(i > upto || d > Math.PI/2 - .05){ delete off[g.r]; return; }
       const [x, y] = pj(g.ll), o = off[g.r] || (off[g.r] = {x:8, y:-g.h-6});
       vis.push({g, x, y, a:clamp((Math.cos(d) - .08)/.3), lx:x+o.x, ly:y+o.y}); });
     for(let it = 0; it < 8; it++){   // push overlapping labels apart, keep each near its pin
@@ -749,15 +763,20 @@ const SG = (() => {
         if(ox > 0 && oy > 0){ if(oy < ox){ const s = (A.ly < B.ly ? -1 : 1)*oy/2; A.ly += s; B.ly -= s; } else { const s = (A.lx < B.lx ? -1 : 1)*ox/2; A.lx += s; B.lx -= s; } } }
       vis.forEach(v => { v.lx += (v.x + 8 - v.lx)*.04; v.ly += (v.y - v.g.h - 6 - v.ly)*.04; }); }
     vis.forEach(v => { off[v.g.r] = {x:v.lx - v.x, y:v.ly - v.y}; });
-    vis.forEach(v => { c.globalAlpha = alpha*v.a;
+    vis.forEach(v => { c.globalAlpha = alpha*v.a*fade;
       const nx = clamp(v.x, v.lx, v.lx+v.g.w), ny = clamp(v.y, v.ly, v.ly+v.g.h);
       if(Math.hypot(nx-v.x, ny-v.y) > 6){ c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(v.x, v.y); c.lineTo(nx, ny); c.stroke(); }
-      c.beginPath(); c.arc(v.x, v.y, 4.5, 0, 7); c.fillStyle = v.g.col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(0,0,0,.85)"; c.stroke(); });
-    vis.forEach(v => { c.globalAlpha = alpha*v.a;
+      c.beginPath(); c.arc(v.x, v.y, 4.5, 0, 7); c.fillStyle = v.g.col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(0,0,0,.85)"; c.stroke();
+      if(v.g.r === RD[upto].r && ph < N*STEP){ const q = (performance.now()/1000*1.3) % 1;   // the newest race pulses
+        c.beginPath(); c.arc(v.x, v.y, 6 + q*22, 0, 7); c.strokeStyle = `rgba(255,255,255,${.6*(1-q)})`; c.lineWidth = 2; c.stroke(); } });
+    vis.forEach(v => { c.globalAlpha = alpha*v.a*fade;
       c.fillStyle = v.g.col; c.beginPath(); c.roundRect(v.lx, v.ly, v.g.w, v.g.h, 4); c.fill();
+      if(v.g.r === RD[upto].r && ph < N*STEP){ c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
       c.fillStyle = v.g.dk ? "#000" : "#fff"; c.textBaseline = "middle"; c.fillText(v.g.t, v.lx+6, v.ly+v.g.h/2+.5); });
     c.globalAlpha = 1;
-  };
+  }
+  draw.reset = () => { start = performance.now(); for(const r in off) delete off[r]; };
+  return draw;
 })();
 
 function enter(sc){
