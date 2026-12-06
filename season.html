@@ -171,12 +171,15 @@
   #open .c{margin-top:30px; font-size:20px; font-weight:800; letter-spacing:.24em; color:var(--muted)}
   /* the opening line-up: every team's two drivers behind their car */
   #lineup{position:absolute; inset:0; background:rgba(5,7,15,.97); opacity:0}
-  #lineup h2{position:absolute; left:48px; top:190px; font-size:22px; font-weight:800; letter-spacing:.3em; color:var(--teal)}
+  #lineup h2{position:absolute; left:48px; top:150px; font-size:22px; font-weight:800; letter-spacing:.3em; color:var(--teal)}
   #lineup h2 span{color:var(--muted); margin-left:18px}
+  #luName{position:absolute; left:48px; top:190px; font-size:64px; font-weight:800; letter-spacing:-.02em; line-height:1; color:var(--c); text-transform:uppercase; opacity:0}
+  #luName span{display:block; margin-top:10px; font-size:22px; font-weight:700; letter-spacing:.02em; color:#fff; text-transform:none}
+  #lineup .lu-tm{transition:none; transform-origin:50% 100%}
   #lineup .lu-row{position:absolute; left:40px; right:40px; bottom:150px; display:flex; justify-content:space-between}
   #lineup .lu-tm{width:167px; display:flex; flex-direction:column; align-items:center}
-  #lineup .lu-figs{position:relative; width:167px; height:560px}
-  #lineup .lu-figs img{position:absolute; bottom:0; height:560px; filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+  #lineup .lu-figs{position:relative; width:167px; height:520px}
+  #lineup .lu-figs img{position:absolute; bottom:0; height:520px; filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
   #lineup .lu-figs img.a{left:-34px} #lineup .lu-figs img.b{right:-34px}
   #lineup .lu-car{width:192px; margin-top:-30px; position:relative; z-index:2; filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))}
   #lineup .lu-cd{display:flex; justify-content:space-between; width:120px; margin-top:12px; font-size:19px; font-weight:800; letter-spacing:.06em}
@@ -280,7 +283,7 @@
   <div id="sum"><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div>
     <div class="col cs"><h4>CONSTRUCTORS</h4><div class="cars" id="sumCars"></div><div class="stats" id="sumStats"></div><div class="fn" id="sumFn"></div></div></div>
   <div id="open"><div><div class="a">FORMULA 1 · <span id="openY"></span></div><div class="n">The<b>Season</b></div><div class="c" id="openC"></div></div>
-    <div id="lineup"><h2>THE STARTING LINE-UP<span id="lineupN"></span></h2><div class="lu-row" id="lineupRow"></div></div></div>
+    <div id="lineup"><h2>THE STARTING LINE-UP<span id="lineupN"></span></h2><div id="luName"></div><div class="lu-row" id="lineupRow"></div></div></div>
 
   <div id="credit"><a href="https://aguywithascarf.com/" target="_blank" rel="noopener">A guy with a scarf</a> · data jolpica-f1 · formula1.com · OpenF1</div>
   <div id="ctlHint">Controls hidden · press H or double-click to show</div>
@@ -326,8 +329,9 @@ const LIGHT0 = .45, LIGHT_GAP = .26;          // start lights in the intro: one 
 const gdist = (a,b) => d3.geoDistance([a.lon,a.lat],[b.lon,b.lat])*6371;
 const scenes = []; let TOTAL = 0;
 const add = (k,d,o={}) => { scenes.push(Object.assign({k,d,t0:TOTAL},o)); TOTAL += d; };
-const OPEN_T = 2.6;                           // the title, then the line-up
-add("open", 9, {e:0});
+// the opening: the title, then the line-up team by team (each gets the spotlight for LU_STEP), then all together
+const OPEN_T = 2.6, LU_T0 = OPEN_T + .4, LU_STEP = .5, LU_END = LU_T0 + DATA.lineup.length*LU_STEP;
+add("open", LU_END + 1.8, {e:0});
 RD.forEach((r,i) => {
   const km = i ? gdist(RD[i-1], r) : 0;
   add("fly", i ? 1.5 + Math.min(2.4, km/3600) : 1.3, {e:i, km, from:i ? i-1 : i});
@@ -687,8 +691,18 @@ function frame(t){
     const lq = clamp((el-OPEN_T)/.5);
     $("open").firstElementChild.style.opacity = 1 - lq;
     $("lineup").style.opacity = lq;
-    [...$("lineupRow").children].forEach((c,k) => { const q = eOut(clamp((el-OPEN_T-.2-k*.13)/.6));
-      c.style.opacity = q; c.style.transform = `translateY(${(1-q)*90}px)`; }); }
+    const spot = el < LU_END ? Math.floor((el-LU_T0)/LU_STEP) : -1;      // the team in the spotlight (-1: all together)
+    [...$("lineupRow").children].forEach((c,k) => { const q = eOut(clamp((el-LU_T0-k*LU_STEP)/.35));
+      const lit = spot<0 || k===spot;
+      c.style.opacity = q * (lit ? 1 : .4);
+      c.style.transform = `translateY(${(1-q)*90}px) scale(${k===spot ? 1.06 : 1})`;
+      c.style.filter = lit ? "" : "grayscale(.6)"; });
+    const nm = $("luName"), x = DATA.lineup[spot];
+    if(x){ const tm = TM[x.id], tq = eOut(clamp((el-LU_T0-spot*LU_STEP)/.25));
+      if(nm.dataset.k !== String(spot)){ nm.dataset.k = spot; nm.style.setProperty("--c", tm.color);
+        nm.innerHTML = `${tm.name}<span>${x.drivers.map(c=>DR[c].given+" "+DR[c].family).join(" · ")}</span>`; }
+      nm.style.opacity = tq; nm.style.transform = `translateX(${(1-tq)*-30}px)`; }
+    else nm.style.opacity = 0; }
   // round title: hidden in flight, slams in on intro
   const tt = $("evTitle");
   if(sc.k==="fly"){ tt.style.opacity = 0; }
@@ -807,7 +821,10 @@ const SND = (() => {
   const ENG = [["engine_shift",.95,{max:3.0}], ["engine_exit",.95,{max:3.2}], ["engine_pull",.9,{off:.2, max:3.4}], ["engine_pull",.9,{off:3.8, max:3.4}]];
   const cues = [];
   scenes.forEach(sc => { const e = VEN[sc.e];
-    if(sc.k==="open"){ cues.push({t:sc.t0+.3, f:()=>play("engine_pull",.8,{max:4})}); cues.push({t:sc.t0+.2, f:()=>play("sfx_boom",.45,{max:3.5})}); }
+    if(sc.k==="open"){ cues.push({t:sc.t0+.3, f:()=>play("engine_pull",.8,{max:4})}); cues.push({t:sc.t0+.2, f:()=>play("sfx_boom",.45,{max:3.5})});
+      // the crowd behind the line-up, swelling when the whole grid stands together
+      cues.push({t:sc.t0+OPEN_T, f:()=>play("sfx_roar",.55,{max:LU_END-OPEN_T+.6})});
+      cues.push({t:sc.t0+LU_END-.1, f:()=>play("sfx_win",.6,{off:1.2, max:sc.d-LU_END+.3})}); }
     if(sc.k==="fly" && sc.from!==sc.e) cues.push({t:sc.t0+.05, f:()=>play("sfx_whoosh",.55,{off:.8, max:2.4})});
     if(sc.k==="intro") for(let k=0;k<5;k++) cues.push({t:sc.t0+LIGHT0+k*LIGHT_GAP, f:()=>beep(k===4?990:880)});
     if(sc.k==="race"){ const [n,v,o] = ENG[sc.e % ENG.length];
