@@ -989,8 +989,8 @@ const SND = (() => {
   }
   function ping(i, n){
     if(!on || !live()) return;
-    const at = ac.currentTime, f = 392 * 2 ** (PENT[Math.round(i/(n-1)*(PENT.length-1))]/12);
-    [[f, "triangle", .16, .32], [f*2, "sine", .05, .18]].forEach(([fr, ty, v, d]) => {
+    const at = ac.currentTime, f = 130.81 * 2 ** (PENT[Math.round(i/(n-1)*(PENT.length-1))]/12);
+    [[f, "triangle", .2, .42], [f*2, "sine", .08, .24]].forEach(([fr, ty, v, d]) => {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = fr; o.connect(g); g.connect(pg);
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at+.006); g.gain.exponentialRampToValueAtTime(.0005, at+d);
       o.start(at); o.stop(at+d+.02); });
