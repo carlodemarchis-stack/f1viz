@@ -976,9 +976,10 @@ const SND = (() => {
     const b = buf[n]; if(!b || !running || !live()) return;
     const src = ac.createBufferSource(), g = ac.createGain(), at = ac.currentTime + (o.delay||0);
     src.buffer = b; src.playbackRate.value = o.rate||1; src.connect(g); g.connect(master);
-    g.gain.setValueAtTime(vol, at);
+    if(o.atk){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at+o.atk); } else g.gain.setValueAtTime(vol, at);
     src.start(at, o.off||0);
-    if(o.max){ g.gain.setValueAtTime(vol, at+o.max-.5); g.gain.linearRampToValueAtTime(0, at+o.max); src.stop(at+o.max+.05); }
+    if(o.max){ const rel = Math.min(.5, o.max*.35);   // short bites get a short release
+      g.gain.setValueAtTime(vol, at+o.max-rel); g.gain.linearRampToValueAtTime(0, at+o.max); src.stop(at+o.max+.05); }
   }
   // the start-light beep: a short tone (not an engine: the engine is always the real recording)
   function beep(f=880, vol=.18, d=.11){
@@ -990,13 +991,17 @@ const SND = (() => {
   }
   const BED = {open:.25, fly:.08, intro:.3, race:.12, podium:.4, beat:.4, next:.25, summary:.28};
   // a different stretch of the engine recording each round, so 22 starts don't sound the same
+  const LU_ENG = [["engine_shift",.4], ["engine_exit",1.0], ["engine_pull",2.0], ["engine_flat",1.0], ["engine_shift",1.9], ["engine_exit",2.5],
+                  ["engine_pull",3.5], ["engine_flat",2.2], ["engine_pull",5.0], ["engine_exit",3.0], ["engine_shift",1.2]];
   const ENG = [["engine_shift",.95,{max:3.0}], ["engine_exit",.95,{max:3.2}], ["engine_pull",.9,{off:.2, max:3.4}], ["engine_pull",.9,{off:3.8, max:3.4}]];
   const cues = [];
   scenes.forEach(sc => { const e = VEN[sc.e];
-    if(sc.k==="open"){ cues.push({t:sc.t0+.3, f:()=>play("engine_pull",.8,{max:4})}); cues.push({t:sc.t0+.2, f:()=>play("sfx_boom",.45,{max:3.5})});
-      // the crowd behind the line-up, swelling when the whole grid stands together
-      cues.push({t:sc.t0+OPEN_T, f:()=>play("sfx_roar",.55,{max:LU_END-OPEN_T+.6})});
-      cues.push({t:sc.t0+LU_END-.1, f:()=>play("sfx_win",.6,{off:1.2, max:sc.d-LU_END+.3})}); }
+    if(sc.k==="open"){ cues.push({t:sc.t0+.3, f:()=>play("engine_pull",.8,{max:2.6})}); cues.push({t:sc.t0+.2, f:()=>play("sfx_boom",.45,{max:3.5})});
+      // the line-up: a short bite of a real engine as each team's pair steps up, a different stretch each time, pitching up a touch team by team
+      DATA.lineup.forEach((x, k) => { const [n, off] = LU_ENG[k % LU_ENG.length];
+        cues.push({t:sc.t0+LU_T0+k*LU_STEP, f:()=>play(n, .5, {off, max:.42, atk:.02, rate:1 + k*.012})}); });
+      // then the crowd, rising as the whole grid stands together and carrying over into the first race
+      cues.push({t:sc.t0+LU_END-.2, f:()=>play("sfx_roar",.95,{off:3, atk:.4, max:sc.d-LU_END+2.6})}); }
     if(sc.k==="fly" && sc.from!==sc.e) cues.push({t:sc.t0+.05, f:()=>play("sfx_whoosh",.55,{off:.8, max:2.4})});
     if(sc.k==="intro") for(let k=0;k<5;k++) cues.push({t:sc.t0+LIGHT0+k*LIGHT_GAP, f:()=>beep(k===4?990:880)});
     if(sc.k==="race"){ const [n,v,o] = ENG[sc.e % ENG.length];
