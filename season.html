@@ -183,7 +183,7 @@
   /* ---------- opening + closing ---------- */
   #open{position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:flex-start; padding-left:140px;
     background:radial-gradient(90% 90% at 80% 30%, rgba(225,6,0,.22), transparent 60%), linear-gradient(90deg, rgba(0,0,0,.96), rgba(0,0,0,.55))}
-  #openGlobe{position:absolute; left:1030px; top:190px; width:760px; height:760px}
+  #openGlobe{position:absolute; left:950px; top:190px; width:920px; height:760px}   /* room either side for the city tags */
   #open .a{font-size:22px; font-weight:800; letter-spacing:.3em; color:var(--teal)}
   #open .n{margin-top:18px; font-size:170px; font-weight:300; letter-spacing:-.04em; line-height:.86}
   #open .n b{display:block; font-weight:800}
@@ -740,9 +740,9 @@ function buildSummary(i = RD.length-1){
 }
 
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
-// the official F1 logo (Wikimedia Commons F1.svg, 120 x 30), printed dark and faint on the Pacific
+// the official F1 logo (Wikimedia Commons F1.svg, 120 x 30), printed faint on the Pacific
 const F1_LOGO = new Path2D("M101.086812,30 L101.711812,30 L101.711812,27.106875 L101.722437,27.106875 L102.761812,30 L103.302437,30 L104.341812,27.106875 L104.352437,27.106875 L104.352437,30 L104.977437,30 L104.977437,26.25125 L104.063687,26.25125 L103.055562,29.18625 L103.044937,29.18625 L102.011187,26.25125 L101.086812,26.25125 L101.086812,30 Z M97.6274375,26.818125 L98.8136875,26.818125 L98.8136875,30 L99.4699375,30 L99.4699375,26.818125 L100.661812,26.818125 L100.661812,26.25125 L97.6274375,26.25125 L97.6274375,26.818125 Z M89.9999375,30 L119.999937,0 L101.943687,0 L71.9443125,30 L89.9999375,30 Z M85.6986875,13.065 L49.3818125,13.065 C38.3136875,13.065 36.3768125,13.651875 31.6361875,18.3925 C27.2024375,22.82625 20.0005625,30 20.0005625,30 L35.7324375,30 L39.4855625,26.246875 C41.9530625,23.779375 43.2255625,23.52375 48.4068125,23.52375 L75.2405625,23.52375 L85.6986875,13.065 Z M31.1518125,16.253125 C27.8774375,19.3425 20.7530625,26.263125 16.9130625,30 L-6.25e-05,30 C-6.25e-05,30 13.5524375,16.486875 21.0849375,9.0725 C28.8455625,1.685 32.7143125,0 46.9486875,0 L98.7643125,0 L87.5449375,11.21875 L48.0011875,11.21875 C37.9993125,11.21875 35.7518125,11.911875 31.1518125,16.253125 Z");
-const globe = (cv, W, H, R, home) => {   // home: the round the turning globe starts from
+const globe = (cv, W, H, R, home, before) => {   // home: the round the turning globe starts from; before: the season not raced yet (no winners)
   const c = cv.getContext("2d"), CX = W/2, CY = H/2;
   cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
@@ -755,8 +755,8 @@ const globe = (cv, W, H, R, home) => {   // home: the round the turning globe st
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
-  const tags = RD.map(x => { const w = x.podium[0], t = `R${x.r} ${w.code}`;
-    return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col:w.color, dk:INK(w.color)}; });
+  const tags = RD.map(x => { const w = x.podium[0], t = before ? `R${x.r} ${x.city}` : `R${x.r} ${w.code}`, col = before ? "#00d7b6" : w.color;
+    return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col, dk:INK(col)}; });
   // all: the whole season pinned from the start, the globe just turning (the film's title and closing cards)
   // F1 and the year, printed on the empty Pacific: dark and faint, lying on the sphere (foreshortened towards the rim)
   const PAC = [-150, 4], FF = getComputedStyle(document.body).fontFamily;
@@ -764,8 +764,9 @@ const globe = (cv, W, H, R, home) => {   // home: the round the turning globe st
     const d = d3.geoDistance(PAC, ctr), a = clamp((Math.cos(d) - .15)/.45); if(a <= 0) return;
     const p = pj(PAC), e = pj([PAC[0] + .5, PAC[1]]), n = pj([PAC[0], PAC[1] + .5]), k = 212*.5*Math.PI/180;   // 1 unit = R/212 px at the centre
     c.save(); c.transform((e[0]-p[0])/k, (e[1]-p[1])/k, (p[0]-n[0])/k, (p[1]-n[1])/k, p[0], p[1]);
-    c.globalAlpha = a*.62; c.fillStyle = "#000";
+    c.globalAlpha = a*.55; c.fillStyle = "#e10600";   // the logo in F1 red, faded
     c.save(); c.translate(-105, -44); c.scale(1.75, 1.75); c.fill(F1_LOGO); c.restore();   // 210 x 52
+    c.globalAlpha = a*.62; c.fillStyle = "#000";
     c.textAlign = "center"; c.textBaseline = "alphabetic"; c.font = `800 40px ${FF}`; c.letterSpacing = "16px";
     c.fillText(String(DATA.season ?? 2026), 8, 52);
     c.restore();
@@ -843,7 +844,7 @@ const globe = (cv, W, H, R, home) => {   // home: the round the turning globe st
   return draw;
 };
 const SG = globe($("sumGlobe"), 680, 620, 212, RD.length-1);   // the closing card (and season-loop.html)
-const OG = globe($("openGlobe"), 760, 760, 300, 0);            // the title card: one turn of the whole season
+const OG = globe($("openGlobe"), 920, 760, 300, 0, true);            // the title card: one turn of the whole season
 
 function enter(sc){
   setRound(sc.e);
