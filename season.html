@@ -742,6 +742,18 @@ function buildSummary(i = RD.length-1){
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
 // the official F1 logo (Wikimedia Commons F1.svg, 120 x 30), printed faint on the Pacific
 const F1_LOGO = new Path2D("M101.086812,30 L101.711812,30 L101.711812,27.106875 L101.722437,27.106875 L102.761812,30 L103.302437,30 L104.341812,27.106875 L104.352437,27.106875 L104.352437,30 L104.977437,30 L104.977437,26.25125 L104.063687,26.25125 L103.055562,29.18625 L103.044937,29.18625 L102.011187,26.25125 L101.086812,26.25125 L101.086812,30 Z M97.6274375,26.818125 L98.8136875,26.818125 L98.8136875,30 L99.4699375,30 L99.4699375,26.818125 L100.661812,26.818125 L100.661812,26.25125 L97.6274375,26.25125 L97.6274375,26.818125 Z M89.9999375,30 L119.999937,0 L101.943687,0 L71.9443125,30 L89.9999375,30 Z M85.6986875,13.065 L49.3818125,13.065 C38.3136875,13.065 36.3768125,13.651875 31.6361875,18.3925 C27.2024375,22.82625 20.0005625,30 20.0005625,30 L35.7324375,30 L39.4855625,26.246875 C41.9530625,23.779375 43.2255625,23.52375 48.4068125,23.52375 L75.2405625,23.52375 L85.6986875,13.065 Z M31.1518125,16.253125 C27.8774375,19.3425 20.7530625,26.263125 16.9130625,30 L-6.25e-05,30 C-6.25e-05,30 13.5524375,16.486875 21.0849375,9.0725 C28.8455625,1.685 32.7143125,0 46.9486875,0 L98.7643125,0 L87.5449375,11.21875 L48.0011875,11.21875 C37.9993125,11.21875 35.7518125,11.911875 31.1518125,16.253125 Z");
+let MARK_ART = null;
+function markArt(){
+  if(MARK_ART) return MARK_ART;
+  const S = 3, u0 = -114, v0 = -50, W = 228, H = 112, nu = 19, nv = 7;
+  const mk = flat => { const cv = document.createElement("canvas"); cv.width = W*S + 8; cv.height = H*S + 8; const x = cv.getContext("2d");
+    x.scale(S, S); x.translate(-u0, -v0);
+    x.fillStyle = flat || "#e10600"; x.save(); x.translate(-105, -44); x.scale(1.75, 1.75); x.fill(F1_LOGO); x.restore();   // 210 x 52
+    x.fillStyle = flat || "#000"; x.textAlign = "center"; x.font = `800 40px ${getComputedStyle(document.body).fontFamily}`; x.letterSpacing = "16px";
+    x.fillText(String(DATA.season ?? 2026), 8, 52); return cv; };
+  return MARK_ART = {S, u0, v0, du:W/nu, dv:H/nv, nu, nv, art:mk(), shadow:mk("#000")};
+}
+if(document.fonts) document.fonts.ready.then(() => { MARK_ART = null; });
 const globe = (cv, W, H, R, home, before) => {   // home: the round the turning globe starts from; before: the season not raced yet (no winners)
   const c = cv.getContext("2d"), CX = W/2, CY = H/2;
   cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
@@ -755,21 +767,30 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
-  const tags = RD.map(x => { const w = x.podium[0], t = before ? `R${x.r} ${x.city}` : `R${x.r} ${w.code}`, col = before ? "#00d7b6" : w.color;
+  const tags = RD.map(x => { const w = x.podium[0], t = before ? `R${x.r} – ${x.city}` : `R${x.r} ${w.code}`, col = before ? "#ffffff" : w.color;
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col, dk:INK(col)}; });
   // all: the whole season pinned from the start, the globe just turning (the film's title and closing cards)
   // F1 and the year, printed on the empty Pacific: dark and faint, lying on the sphere (foreshortened towards the rim)
-  const PAC = [-150, 4], FF = getComputedStyle(document.body).fontFamily;
-  function mark(ctr){
-    const d = d3.geoDistance(PAC, ctr), a = clamp((Math.cos(d) - .15)/.45); if(a <= 0) return;
-    const p = pj(PAC), e = pj([PAC[0] + .5, PAC[1]]), n = pj([PAC[0], PAC[1] + .5]), k = 212*.5*Math.PI/180;   // 1 unit = R/212 px at the centre
-    c.save(); c.transform((e[0]-p[0])/k, (e[1]-p[1])/k, (p[0]-n[0])/k, (p[1]-n[1])/k, p[0], p[1]);
-    c.globalAlpha = a*.55; c.fillStyle = "#e10600";   // the logo in F1 red, faded
-    c.save(); c.translate(-105, -44); c.scale(1.75, 1.75); c.fill(F1_LOGO); c.restore();   // 210 x 52
-    c.globalAlpha = a*.62; c.fillStyle = "#000";
-    c.textAlign = "center"; c.textBaseline = "alphabetic"; c.font = `800 40px ${FF}`; c.letterSpacing = "16px";
-    c.fillText(String(DATA.season ?? 2026), 8, 52);
-    c.restore();
+  // F1 and the year on an outer shell just above the globe, cut into small pieces each mapped onto the shell,
+  // so the mark curves with the sphere and slides over it; its shadow falls on the surface below
+  const PAC = [-150, 4], SHELL = 1.06, pjO = d3.geoOrthographic().translate([CX, CY]).scale(R*SHELL);
+  const U = 180/Math.PI/212, CL = Math.cos(PAC[1]*Math.PI/180);   // degrees per unit: 1 unit = R/212 px at the centre
+  const ll = (u, v, o) => [PAC[0] + u*U/CL + o[0], PAC[1] - v*U + o[1]];
+  const lay = document.createElement("canvas"), lc = lay.getContext("2d");   // the pieces meet on their own layer, so the overlaps leave no seams
+  lay.width = W*DPR; lay.height = H*DPR; lc.scale(DPR, DPR);
+  function mark(ctr, A){
+    const M = markArt(); if(d3.geoDistance(PAC, ctr) > 1.9) return;
+    pjO.rotate(pj.rotate());
+    const pieces = (P, img, al, o) => { lc.clearRect(0, 0, W, H);
+      for(let i = 0; i < M.nu; i++) for(let j = 0; j < M.nv; j++){
+      const u0 = M.u0 + i*M.du, v0 = M.v0 + j*M.dv, a = clamp((Math.cos(d3.geoDistance(ll(u0 + M.du/2, v0 + M.dv/2, o), ctr)) - .03)/.3);
+      if(a <= 0) continue;
+      const p = P(ll(u0, v0, o)), q = P(ll(u0 + M.du, v0, o)), r = P(ll(u0, v0 + M.dv, o)), sw = M.du*M.S, sh = M.dv*M.S;
+      lc.globalAlpha = a; lc.save(); lc.transform((q[0]-p[0])/sw, (q[1]-p[1])/sw, (r[0]-p[0])/sh, (r[1]-p[1])/sh, p[0], p[1]);
+      lc.drawImage(img, i*sw, j*sh, sw + 2, sh + 2, 0, 0, sw + 2, sh + 2); lc.restore(); }   // 2px overlap
+      c.globalAlpha = A*al; c.drawImage(lay, 0, 0, W, H); };
+    pieces(pj, M.shadow, .3, [1.8, -1.8]);   // the shadow on the globe
+    pieces(pjO, M.art, .62, [0, 0]);          // the mark on the shell
   }
   function draw(alpha, all, turned){   // turned: degrees already turned (the title card ties it to the film's clock)
     const raw = ((clock() - start)/1000) % CYCLE, pre = raw < PRE && !all, ph = pre ? 0 : raw - PRE, k = Math.min(N-1, Math.floor(ph/STEP)), u = ease(clamp((ph - k*STEP)/(STEP*.7)));
@@ -799,11 +820,11 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
     c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = .8; c.beginPath(); path(grat); c.stroke();
     const m = MAP.lo; if(m){ c.fillStyle = "#34343b"; c.beginPath(); path(m.land); c.fill();
       c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = .6; c.beginPath(); path(m.bord); c.stroke(); }
-    mark(pj.invert([CX, CY]));
     const line = LL.slice(0, upto+1).concat(part ? [part] : []);
     c.globalAlpha = alpha*fade;
     if(line.length > 1){ c.strokeStyle = "rgba(0,215,182,.55)"; c.lineWidth = 1.8; c.beginPath(); path({type:"LineString", coordinates:line}); c.stroke(); }
     if(part){ const q = pj(part); if(q && d3.geoDistance(part, cen) < Math.PI/2){ c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fillStyle = "#fff"; c.fill(); } }
+    mark(pj.invert([CX, CY]), alpha);   // above the land and the route, under the pins
     // pins + labels on the facing side, faded towards the rim
     const ctr = pj.invert([CX, CY]), vis = [];
     tags.forEach((g, i) => { const d = d3.geoDistance(g.ll, ctr); if(i > upto || d > Math.PI/2 - .05){ delete off[g.r]; return; }
