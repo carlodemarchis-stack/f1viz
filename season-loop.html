@@ -759,8 +759,8 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
   cv.width = W*DPR; cv.height = H*DPR; c.scale(DPR, DPR);
   const pj = d3.geoOrthographic().clipAngle(90).translate([CX, CY]).scale(R).precision(.8), path = d3.geoPath(pj, c);
   const LL = RD.map(x => [x.lon, x.lat]), N = LL.length;
-  // one race every 1.15 s, one full turn with the whole season, a tremble that shakes the tags off like leaves, then back to R1
-  const TURN = 12, PRE = 1.4, STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 1.4, CYCLE = PRE + N*STEP + SPIN + FALL + BACK;   // PRE: the empty globe before R1
+  // from the F1 logo on the Pacific: one race every 1.15 s, one full turn with the whole season, back to the logo, a tremble that shakes the tags off like leaves
+  const TURN = 12, PRE = 1.8, STEP = 1.15, SPIN = 14, FALL = 3.6, BACK = 2.2, CYCLE = PRE + N*STEP + SPIN + FALL + BACK;   // PRE: the empty globe before R1
   let paused = false, pausedAt = 0;
   const clock = () => paused ? pausedAt : performance.now();
   let start = performance.now(), lastUp = -1, leaves = null, lastVis = [];
@@ -776,6 +776,7 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
   const PAC = [-150, 4], SHELL = 1.06, pjO = d3.geoOrthographic().translate([CX, CY]).scale(R*SHELL);
   const U = 180/Math.PI/212, CL = Math.cos(PAC[1]*Math.PI/180);   // degrees per unit: 1 unit = R/212 px at the centre
   const ll = (u, v, o) => [PAC[0] + u*U/CL + o[0], PAC[1] - v*U + o[1]];
+  const HOME = view(PAC);   // the loop starts and ends here, the logo centred
   const lay = document.createElement("canvas"), lc = lay.getContext("2d");   // the pieces meet on their own layer, so the overlaps leave no seams
   lay.width = W*DPR; lay.height = H*DPR; lc.scale(DPR, DPR);
   function mark(ctr, A){
@@ -797,12 +798,12 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
     const rep = !all && !pre && ph < N*STEP;   // the season being replayed race by race (season-loop.html)
     let cen, upto = k, part = null, fade = 1, fallT = null;
     if(all){ upto = N-1; cen = [view(LL[home])[0] - (turned ?? (clock() - start)/1000*TURN) % 360, 20]; }
-    else if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, b = clamp((f - FALL)/BACK);
+    else if(ph >= N*STEP){ upto = N-1; const a = view(LL[N-1]), w = clamp((ph - N*STEP)/SPIN), f = ph - N*STEP - SPIN, g = f - BACK;
       if(f < 0) cen = [a[0] - 360*ease(w), a[1]];   // the whole season goes round once
-      else if(b <= 0){ cen = a; fallT = f; fade = 1 - clamp((f - 1)/2); }   // tremble, the tags fall
-      else { cen = d3.geoInterpolate(a, view(LL[0]))(ease(b)); fade = 0; } }   // then back to Melbourne for the next lap
-    else if(pre){ cen = view(LL[0]); upto = -1; }   // nothing raced yet
-    else if(k === 0) cen = view(LL[0]);
+      else if(g < 0) cen = d3.geoInterpolate(a, HOME)(ease(clamp(f/BACK)));   // then over to the F1 logo on the Pacific
+      else { cen = HOME; fallT = g; fade = 1 - clamp((g - 1)/2); } }   // tremble there, the tags fall
+    else if(pre){ cen = HOME; upto = -1; }   // nothing raced yet: the logo, centred
+    else if(k === 0){ cen = d3.geoInterpolate(HOME, view(LL[0]))(u); upto = u < 1 ? -1 : 0; }   // from the logo to Melbourne
     else { cen = d3.geoInterpolate(view(LL[k-1]), view(LL[k]))(u); part = d3.geoInterpolate(LL[k-1], LL[k])(u); upto = u < 1 ? k-1 : k; }
     if(!all && ph < STEP*.05) for(const r in off) delete off[r];   // a fresh lap of the season
     if(fallT === null) leaves = null;
