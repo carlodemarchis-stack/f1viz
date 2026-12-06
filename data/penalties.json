@@ -6136,6 +6136,95 @@
     ],
     "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_87_-_unsafe_release.pdf",
     "eur": 5000
+   },
+   {
+    "doc": 49,
+    "title": "Infringement - Car 10 - Causing a collision with Car 41",
+    "pub": "06.12.26 14:40",
+    "num": 10,
+    "code": "GAS",
+    "driver": "Pierre Gasly",
+    "team": "BWT Alpine F1 Team",
+    "session": "Race",
+    "fact": "Car 10 made contact with Car 41 in turn 7",
+    "breach": "Breach of Appendix L, Chapter IV, Article 2 d) of the FIA International Sporting Code.",
+    "decision": "5 second time penalty.",
+    "kinds": [
+     "time"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_10_-_causing_a_collision_with_car_41.pdf",
+    "sec": 5
+   },
+   {
+    "doc": 50,
+    "title": "Infringement - Car 18 - Leaving the track multiple times",
+    "pub": "06.12.26 15:17",
+    "num": 18,
+    "code": "STR",
+    "driver": "Lance Stroll",
+    "team": "Aston Martin Aramco F1 Team",
+    "session": "Race",
+    "fact": "Car 18 left the track four times without a justifiable reason.",
+    "breach": "Breach of Article B1.8.6 of the FIA F1 Regulations.",
+    "decision": "5 second time penalty.",
+    "kinds": [
+     "time"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_18_-_leaving_the_track_multiple_times.pdf",
+    "sec": 5
+   },
+   {
+    "doc": 51,
+    "title": "Decision - Car 6 - Alleged leaving the track and gaining an advantage",
+    "pub": "06.12.26 15:17",
+    "num": 6,
+    "code": "HAD",
+    "driver": "Isack Hadjar",
+    "team": "Oracle Red Bull Racing",
+    "session": "Race",
+    "fact": "Car 6 left the track at turn 7 and allegedly gained a lasting advantage",
+    "breach": "Alleged breach of Article B1.8.6 of the FIA F1 Regulations.",
+    "decision": "No further action.",
+    "kinds": [
+     "nfa"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_decision_-_car_6_-_alleged_leaving_the_track_and_gaining_an_advantage.pdf"
+   },
+   {
+    "doc": 52,
+    "title": "Infringement - Car 30 - Leaving the track multiple times",
+    "pub": "06.12.26 15:40",
+    "num": 30,
+    "code": "LAW",
+    "driver": "Liam Lawson",
+    "team": "Visa Cash App Racing Bulls F1 Team",
+    "session": "Race",
+    "fact": "Car 30 left the track four times without a justifiable reason.",
+    "breach": "Breach of Article B1.8.6 of the FIA F1 Regulations.",
+    "decision": "5 second time penalty.",
+    "kinds": [
+     "time"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_30_-_leaving_the_track_multiple_times.pdf",
+    "sec": 5
+   },
+   {
+    "doc": 53,
+    "title": "Infringement - Car 23 - Leaving the track multiple times",
+    "pub": "06.12.26 15:40",
+    "num": 23,
+    "code": "ALB",
+    "driver": "Alexander Albon",
+    "team": "Atlassian Williams F1 Team",
+    "session": "Race",
+    "fact": "Car 23 left the track four times without a justifiable reason.",
+    "breach": "Breach of Article B1.8.6 of the FIA F1 Regulations.",
+    "decision": "5 second time penalty.",
+    "kinds": [
+     "time"
+    ],
+    "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_23_-_leaving_the_track_multiple_times.pdf",
+    "sec": 5
    }
   ]
  }
