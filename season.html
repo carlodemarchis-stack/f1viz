@@ -141,6 +141,7 @@
   .cr .wt{top:0; bottom:auto}
   .cr .wc{position:absolute; top:0; left:50%; transform:translateX(-50%); padding:1px 6px 2px; border-radius:0 0 5px 5px; background:var(--c);
     font-size:10px; font-weight:900; letter-spacing:.08em; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.45); opacity:0}
+  .cr .wc.dk{color:#000; text-shadow:none}   /* black code on light team colours (Mercedes, McLaren) */
   .cr.won{padding-top:12px}
   .cr.done{background:color-mix(in srgb, var(--c) 22%, rgba(20,20,23,.85))}
   .cr.done .w, .cr.done .wt, .cr.done .wc{opacity:1}
@@ -422,11 +423,14 @@ RD.forEach((r,i) => { CUML.push(CUML[i] + r.laps); CUMK.push(CUMK[i] + r.laps*(r
 
 /* ================= calendar ================= */
 (function buildCal(){
+  // " dk" when black text reads better than white on this colour (WCAG relative luminance > .179)
+  const ink = hex => { const [r,g,b] = [1,3,5].map(k => { const v = parseInt(hex.slice(k,k+2),16)/255; return v<=.03928 ? v/12.92 : ((v+.055)/1.055)**2.4; });
+    return .2126*r + .7152*g + .0722*b > .179 ? " dk" : ""; };
   DATA.calendar.forEach(c => {
     const i = RD.findIndex(r => r.r===c.r), d = document.createElement("div");
     d.className = "cr" + (i<0 ? " todo" : " won"); d.id = "cr"+c.r;
     if(i>=0) d.style.setProperty("--c", RD[i].podium[0].color);
-    d.innerHTML = `<span class="wt"></span>${i>=0 ? `<span class="wc">${RD[i].podium[0].code}</span>` : ""}<span class="f">${c.flag}</span><span class="r">R${c.r}</span><span class="w"></span>`;
+    d.innerHTML = `<span class="wt"></span>${i>=0 ? `<span class="wc${ink(RD[i].podium[0].color)}">${RD[i].podium[0].code}</span>` : ""}<span class="f">${c.flag}</span><span class="r">R${c.r}</span><span class="w"></span>`;
     d.title = c.short + (i>=0 ? " — " + DR[RD[i].podium[0].code].family : " · " + fmtD(c.date));
     d.onclick = () => { if(i>=0) seek(roundStart(i)); };
     $("cal").appendChild(d); });
