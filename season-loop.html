@@ -259,7 +259,7 @@
   .loop #sum .champ{position:absolute; left:50%; bottom:160px; z-index:3; padding:6px 12px; border:3px solid var(--gold); border-radius:10px; color:var(--gold);
     background:rgba(0,0,0,.74); box-shadow:0 0 18px rgba(242,193,78,.35); font-size:15px; font-weight:900; letter-spacing:.14em; white-space:nowrap;
     transform:translateX(-50%) rotate(-6deg); animation:champIn .5s cubic-bezier(.2,.8,.2,1) both}
-  .loop #sum .cg .champ{left:113px; bottom:auto; top:-12px}
+  .loop #sum .cg .champ{left:156px; bottom:auto; top:-40px; box-shadow:0 10px 22px rgba(0,0,0,.6), 0 0 18px rgba(242,193,78,.35)}   /* held above the car, not on it */
   @keyframes champIn{from{opacity:0; transform:translateX(-50%) rotate(-6deg) scale(1.7)}}
   .loop #sumList{display:block; position:absolute; left:680px; width:700px; bottom:18px; height:125px}   /* carries on from the three plates, at their height */
   #sumList .lr{right:auto; width:146px; height:23px}
@@ -783,7 +783,7 @@ function buildSummary(i = RD.length-1){
     const want = [dc && r.r >= dc.r && dc.standings[0].code, cc && r.r >= cc.r && cc.cstandings[0].id];
     [$("sumFigs"), $("sumCars")].forEach((box, b) => [...box.children].forEach((el, j) => {
       const on = want[b] && sumWho[b*3 + j] === want[b], has = el.querySelector(".champ");
-      if(on && !has) el.insertAdjacentHTML("beforeend", `<div class="champ">${b ? "CHAMPIONS" : "WORLD CHAMPION"}</div>`);
+      if(on && !has) el.insertAdjacentHTML("beforeend", `<div class="champ">${b ? "WORLD CHAMPIONS" : "WORLD CHAMPION"}</div>`);
       else if(!on && has) has.remove(); })); }
   if(LOOP){ rankList($("sumList"), st.slice(3).filter(x => x.pts > 0).map(x => ({key:x.code, name:x.code, c:DR[x.code].color, pts:x.pts})), 25, 5, 154);   // beside the three plates, 5 to a column, as many columns as it takes
     rankList($("sumCList"), cs.slice(3).filter(x => x.pts > 0).map(x => ({key:x.id, name:TM[x.id].name, c:TM[x.id].color, pts:x.pts})), 27); }   // no one on 0
