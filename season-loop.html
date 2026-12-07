@@ -231,6 +231,17 @@
   #sum .fg.drop, #sum .cg.drop{transition:transform 1s cubic-bezier(.55,0,.9,.45), opacity 1s; transform:translateX(-50%) translateY(115%)!important; opacity:0}
   @keyframes podIn{from{opacity:0; transform:translateX(-50%) translateY(26px)} to{opacity:1; transform:translateX(-50%)}}
   #sumGlobe{position:absolute; left:700px; top:20px; width:680px; height:620px}
+  /* season-loop.html: the standings behind the top three, P4 to P8, sliding as they change */
+  .loop #sum .fg, .loop #sum .cg{width:240px}   /* fixed slots: centred on their place even before a newcomer's photo has loaded */
+  .loop #sum .fg .plate{left:50%; margin-left:calc(var(--pw)/-2)}
+  #sumList{display:none}
+  .loop #sumList{display:block; position:absolute; left:828px; width:292px; bottom:18px; height:194px}
+  #sumList .lr{position:absolute; left:0; right:0; height:34px; display:flex; align-items:center; gap:10px; padding:0 12px; border-radius:8px;
+    background:rgba(0,0,0,.8); border:1px solid var(--line); font-weight:800; transition:top .6s cubic-bezier(.2,.8,.2,1), opacity .5s}
+  #sumList .lp{width:30px; font-size:12px; letter-spacing:.14em; color:var(--muted)}
+  #sumList .lb{width:4px; height:18px; border-radius:2px; background:var(--c)}
+  #sumList .ln{flex:1; font-size:17px; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #sumList .lv{font-size:17px; font-variant-numeric:tabular-nums}
   #sum .fn{margin-top:22px; font-size:15px; font-weight:700; color:var(--muted); line-height:1.5; max-width:780px}
 
   /* ---------- controls ---------- */
@@ -307,7 +318,7 @@
   <div id="beat"><div class="bg"></div><div class="burst"></div><div id="beatArt"></div>
     <div class="tx"><div class="k" id="bK"></div><div class="b" id="bB"></div><div class="s" id="bS"></div><div class="pills" id="bP"></div></div></div>
 
-  <div id="sum"><canvas id="sumGlobe"></canvas><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div>
+  <div id="sum"><canvas id="sumGlobe"></canvas><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div><div id="sumList"></div>
     <div class="col cs"><h4>CONSTRUCTORS</h4><div class="fn" id="sumFn"></div><div class="cars" id="sumCars"></div></div></div>
   <div id="open"><div><div class="a">FORMULA 1 · <span id="openY"></span></div><div class="n">The<b>Season</b></div><div class="c" id="openC"></div></div>
     <canvas id="openGlobe"></canvas>
@@ -715,10 +726,11 @@ function buildSummary(i = RD.length-1){
   const dw = {}, tw = {}; RD.slice(0, i+1).forEach(x => { const w = x.podium[0]; dw[w.code] = (dw[w.code]||0)+1; tw[w.team] = (tw[w.team]||0)+1; });
   const wins = n => n ? `${n} WIN${n>1?"S":""}` : "NO WINS";
   // P2 · P1 · P3, the plates as fixed 1-2-3 steps like the race podiums
-  const step = [{pw:240, ph:154}, {pw:220, ph:136}, {pw:220, ph:120}];
+  // the loop page: P1 · P2 · P3 left to right, all level, so it reads as the standings rather than a race podium
+  const step = LOOP ? [0,1,2].map(() => ({pw:230, ph:140})) : [{pw:240, ph:154}, {pw:220, ph:136}, {pw:220, ph:120}];
   const plate = (k, c, name, pts, w) => `<div class="plate" style="--c:${c}; --pw:${step[k].pw}px; --ph:${step[k].ph}px"><div class="p">P${k+1}</div><div class="n">${name}</div><div class="v">${pts} PTS</div><div class="w">${wins(w)}</div></div>`;
-  const spots = [{k:0, x:375, h:600}, {k:1, x:130, h:500}, {k:2, x:620, h:470}];
-  const cspots = [{k:0, x:385, w:232}, {k:1, x:145, w:212}, {k:2, x:625, w:212}];   // each car no wider than its plate
+  const spots = LOOP ? [0,1,2].map(k => ({k, x:130 + k*245, h:520})) : [{k:0, x:375, h:600}, {k:1, x:130, h:500}, {k:2, x:620, h:470}];
+  const cspots = LOOP ? [0,1,2].map(k => ({k, x:145 + k*240, w:212})) : [{k:0, x:385, w:232}, {k:1, x:145, w:212}, {k:2, x:625, w:212}];   // each car no wider than its plate
   const slots = [
     ...spots.map(s => { const x = st[s.k], d = DR[x.code];
       return {who:x.code, box:$("sumFigs"), plate:plate(s.k, d.color, d.family, x.pts, dw[x.code]),
@@ -736,7 +748,19 @@ function buildSummary(i = RD.length-1){
   $("sum").querySelectorAll(".plate .n").forEach(n => {
     for(let f = 28; n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
   sumWho = slots.map(x => x.who);
+  if(LOOP) sumList(st);
   $("sumFn").textContent = RD.length===DATA.total ? "" : `Still to race: ${DATA.upcoming.map(u=>u.full).join(", ")}. ` + battles(r).filter(b=>b.k.startsWith("CONSTRUCTORS")).map(b=>`${b.k.replace("CONSTRUCTORS","Constructors'")}: ${b.v}`).join(" · ");
+}
+
+// P4 to P8 beside the top three (loop page): one row per driver, kept from round to round so it slides to its new place
+function sumList(st){ const box = $("sumList"), keep = new Set(), H = 40;
+  st.slice(3, 8).forEach((x, k) => { const d = DR[x.code]; keep.add(x.code);
+    let el = box.querySelector(`[data-c="${x.code}"]`);
+    if(!el){ el = document.createElement("div"); el.className = "lr"; el.dataset.c = x.code; el.style.top = k*H + 14 + "px"; el.style.opacity = 0; box.appendChild(el); el.offsetWidth; }
+    el.style.top = k*H + "px"; el.style.opacity = 1; el.style.setProperty("--c", d.color);
+    el.innerHTML = `<span class="lp">P${k+4}</span><span class="lb"></span><span class="ln">${d.family}</span><span class="lv">${x.pts}</span>`; });
+  box.querySelectorAll(".lr").forEach(el => { if(keep.has(el.dataset.c)) return; el.style.opacity = 0;
+    setTimeout(() => { if(el.style.opacity === "0") el.remove(); }, 600); });   // out of P4-P8: fades where it stood
 }
 
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
@@ -1227,6 +1251,7 @@ function clearCard(){ cleared = true;
   C.rd.set(0); C.lp.set(0); C.km.set(0); C.wn.set(0); C.ld.set(null, 0); C.gp.set(0); C.lf.set(DATA.left0);
   leftBox.classList.remove("done", "fin"); leftBox.querySelector(".k").textContent = "POINTS LEFT";
   RD.forEach(x => $("cr"+x.r).classList.remove("done", "cur"));
+  $("sumList").querySelectorAll(".lr").forEach(el => { el.style.opacity = 0; setTimeout(() => { if(el.style.opacity === "0") el.remove(); }, 600); });
   $("sumH").textContent = `${Y} DRIVERS' CHAMPIONSHIP`; sumWho = []; }
 function seasonLoop(){
   const g = SG(1), i = g.upto;
