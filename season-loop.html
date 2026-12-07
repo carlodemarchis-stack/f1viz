@@ -237,15 +237,14 @@
   .loop #sum .fg{width:190px}   /* fixed slots: centred on their place even before a newcomer's photo has loaded */
   .loop #sum .fg .plate{left:50%; margin-left:calc(var(--pw)/-2)}
   .loop #sum .cs{width:470px}
-  .loop #sum .cars{top:46px; bottom:auto; height:340px}
+  .loop #sum .cars{top:186px; bottom:auto; height:340px}   /* the cars sit right on top of the rest of the teams */
   .loop #sum .cg{width:470px; top:var(--y); bottom:auto; flex-direction:row; align-items:center; gap:14px}
   .loop #sum .cg img{width:var(--cw); margin:0; flex:none}
   .loop #sum .cg .plate{width:220px; height:100px; text-align:left; padding:8px 14px}
   .loop #sum .cg .plate .n{font-size:24px}
   #sumList,#sumCList{display:none}
-  .loop #sumList{display:block; position:absolute; left:728px; width:608px; bottom:18px; height:180px}
-  #sumList .lr{right:auto; width:146px}
-  #sumList{transition:margin-left .6s cubic-bezier(.2,.8,.2,1)}
+  .loop #sumList{display:block; position:absolute; left:680px; width:700px; bottom:18px; height:125px}   /* carries on from the three plates, at their height */
+  #sumList .lr{right:auto; width:146px; height:23px}
   .loop #sumCList{display:block; position:absolute; right:50px; width:470px; bottom:18px; height:214px}
   .rk .lr{position:absolute; left:0; right:0; height:25px; display:flex; align-items:center; gap:8px; padding:0 9px; border-radius:6px;
     background:rgba(0,0,0,.8); border:1px solid var(--line); font-weight:800; transition:top .6s cubic-bezier(.2,.8,.2,1), left .6s cubic-bezier(.2,.8,.2,1), opacity .5s}
@@ -761,7 +760,7 @@ function buildSummary(i = RD.length-1){
   $("sum").querySelectorAll(".plate .n").forEach(n => {
     for(let f = 28; n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
   sumWho = slots.map(x => x.who);
-  if(LOOP){ rankList($("sumList"), st.slice(3).filter(x => x.pts > 0).map(x => ({key:x.code, name:x.code, c:DR[x.code].color, pts:x.pts})), 26, 7, 154);   // under the globe, 7 to a column
+  if(LOOP){ rankList($("sumList"), st.slice(3).filter(x => x.pts > 0).map(x => ({key:x.code, name:x.code, c:DR[x.code].color, pts:x.pts})), 25, 5, 154);   // beside the three plates, 5 to a column, as many columns as it takes
     rankList($("sumCList"), cs.slice(3).filter(x => x.pts > 0).map(x => ({key:x.id, name:TM[x.id].name, c:TM[x.id].color, pts:x.pts})), 27); }   // no one on 0
   $("sumFn").textContent = RD.length===DATA.total ? "" : `Still to race: ${DATA.upcoming.map(u=>u.full).join(", ")}. ` + battles(r).filter(b=>b.k.startsWith("CONSTRUCTORS")).map(b=>`${b.k.replace("CONSTRUCTORS","Constructors'")}: ${b.v}`).join(" · ");
 }
@@ -775,8 +774,6 @@ function rankList(box, rows, H, per = 1e9, W = 0){ const keep = new Set(), at = 
     el.innerHTML = `<span class="lp">P${k+4}</span><span class="lb"></span><span class="ln">${x.name}</span><span class="lv">${x.pts}</span>`; });
   box.querySelectorAll(".lr").forEach(el => { if(keep.has(el.dataset.c)) return; el.style.opacity = 0;
     setTimeout(() => { if(el.style.opacity === "0") el.remove(); }, 600); });   // up into the top three: fades where it stood
-  if(W){ const cols = Math.ceil(rows.length / per), most = Math.floor((box.clientWidth + W - 146) / W);   // the columns in use, centred under the globe
-    box.style.marginLeft = Math.max(0, most - cols) * W / 2 + "px"; }
 }
 
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
