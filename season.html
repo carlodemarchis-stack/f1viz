@@ -224,7 +224,7 @@
   /* season-loop.html: the summary card on its own, everything else of the film hidden */
   .loop #globeBox,.loop #evTitle,.loop #track,.loop #fly,.loop #hero,.loop #photo,.loop #ghost,.loop #pills,.loop #lights,.loop #lapc,.loop #chartBox,
   .loop #podium,.loop #stamp,.loop #wradio,.loop #stand,.loop #beat,.loop #open,
-  .loop #restart,.loop #prev,.loop #next,.loop #tm,.loop #spd,.loop #rad{display:none!important}
+  .loop #prev,.loop #next,.loop #tm,.loop #spd,.loop #rad{display:none!important}
   .loop #sum{display:block!important; background:none}
   .loop .cr{cursor:default}
   #sum .fg.chg, #sum .cg.chg{animation:podIn .55s cubic-bezier(.2,.8,.2,1)}
@@ -1141,7 +1141,7 @@ addEventListener("touchend", () => { const n = Date.now();
 $("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $("recBtn").onclick = () => record();
 addEventListener("keydown", ev => {
-  if(LOOP && !["m","M","f","F","h","H","Escape"," ","r","R"].includes(ev.key)) return;
+  if(LOOP && !["m","M","f","F","h","H","Escape"," ","r","R","Home"].includes(ev.key)) return;
   if(REC){ if(ev.key==="Escape") REC.end(true); ev.preventDefault(); return; }
   if(ev.key===" "){ ev.preventDefault(); $("play").click(); }
   else if(ev.key==="ArrowRight") jump(1); else if(ev.key==="ArrowLeft") jump(-1);
@@ -1246,6 +1246,7 @@ function seasonLoop(){
 }
 if(LOOP){ document.title = `F1viz — The ${Y} Season in a Loop`;
   $("play").onclick = () => setLoopPlaying(!loopPlaying); setLoopPlaying(true);
+  $("restart").onclick = () => { setLoopPlaying(false); loopRestart(); };   // back to the start, paused on the logo: ready to record from the top
   requestAnimationFrame(seasonLoop); }
 else requestAnimationFrame(loop);
 </script>
