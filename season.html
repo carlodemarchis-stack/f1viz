@@ -242,7 +242,19 @@
   .loop #sum .cg img{width:var(--cw); margin:0; flex:none}
   .loop #sum .cg .plate{width:220px; height:100px; text-align:left; padding:8px 14px}
   .loop #sum .cg .plate .n{font-size:24px}
-  #sumList,#sumCList{display:none}
+  #sumList,#sumCList,#sumCap{display:none}
+  /* under the globe: the Grand Prix just raced and its winner (loop page) */
+  .loop #sumCap{display:flex; flex-direction:column; align-items:center; gap:7px; position:absolute; left:692px; width:680px; top:578px; pointer-events:none; transition:opacity .4s}
+  #sumCap.in{animation:capIn .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes capIn{from{opacity:0; transform:translateY(8px)}}
+  #sumCap .g{display:flex; align-items:center; gap:11px; font-size:25px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap}
+  #sumCap .g .fl{height:20px}
+  #sumCap .w{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; letter-spacing:.2em; color:var(--muted); text-transform:uppercase; white-space:nowrap}
+  #sumCap .w i{width:4px; height:15px; border-radius:2px; background:var(--c)}
+  #sumCap .w b{font-size:16px; letter-spacing:.08em; color:var(--ink, #fff)}
+  /* the round's winner lights up in the standings */
+  @keyframes hit{0%{box-shadow:0 0 0 2px var(--c), 0 0 28px var(--c)} 100%{box-shadow:0 0 0 0 transparent, 0 0 0 transparent}}
+  .loop #sum .plate.hit, .rk .lr.hit{animation:hit 1.1s ease-out}
   .loop #sumList{display:block; position:absolute; left:680px; width:700px; bottom:18px; height:125px}   /* carries on from the three plates, at their height */
   #sumList .lr{right:auto; width:146px; height:23px}
   .loop #sumCList{display:block; position:absolute; right:50px; width:470px; bottom:18px; height:214px}
@@ -328,7 +340,7 @@
   <div id="beat"><div class="bg"></div><div class="burst"></div><div id="beatArt"></div>
     <div class="tx"><div class="k" id="bK"></div><div class="b" id="bB"></div><div class="s" id="bS"></div><div class="pills" id="bP"></div></div></div>
 
-  <div id="sum"><canvas id="sumGlobe"></canvas><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div><div id="sumList" class="rk"></div><div id="sumCList" class="rk"></div>
+  <div id="sum"><canvas id="sumGlobe"></canvas><div class="col dr"><h4 id="sumH"></h4><div class="figs" id="sumFigs"></div></div><div id="sumList" class="rk"></div><div id="sumCList" class="rk"></div><div id="sumCap"></div>
     <div class="col cs"><h4>CONSTRUCTORS</h4><div class="fn" id="sumFn"></div><div class="cars" id="sumCars"></div></div></div>
   <div id="open"><div><div class="a">FORMULA 1 · <span id="openY"></span></div><div class="n">The<b>Season</b></div><div class="c" id="openC"></div></div>
     <canvas id="openGlobe"></canvas>
@@ -1257,7 +1269,7 @@ addEventListener("resize", fit); fit();
 let loopAt = -2, loopPlaying = true, cleared = false;
 function setLoopPlaying(v){ loopPlaying = v; SG.pause(!v);
   $("playIcon").innerHTML = v ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>'; }
-function loopRestart(){ SG.reset(); loopAt = -2; cleared = false; sumWho = []; }
+function loopRestart(){ SG.reset(); loopAt = -2; cleared = false; sumWho = []; capKey = null; }
 // the season over: drivers and cars slide away, every number back to the start
 function clearCard(){ cleared = true;
   $("sum").querySelectorAll(".fg,.cg").forEach((el, j) => { el.style.transitionDelay = (j%3)*.12 + (j>2 ? .2 : 0) + "s"; el.classList.remove("chg"); el.classList.add("drop"); });
@@ -1266,18 +1278,33 @@ function clearCard(){ cleared = true;
   RD.forEach(x => $("cr"+x.r).classList.remove("done", "cur"));
   $("sum").querySelectorAll(".rk .lr").forEach(el => { el.style.opacity = 0; setTimeout(() => { if(el.style.opacity === "0") el.remove(); }, 600); });
   $("sumH").textContent = `${Y} DRIVERS' CHAMPIONSHIP`; sumWho = []; }
+// the caption under the globe: the race just landed on and its winner; on the closing turn, the season and its champion
+let capKey = null;
+function caption(key, i){ if(key === capKey) return; capKey = key; const cap = $("sumCap");
+  if(key === ""){ cap.style.opacity = 0; return; }
+  const line = (k, d, team) => `<div class="w" style="--c:${d.color}">${k} <i></i><b>${d.family}</b>${team ? ` · ${team}` : ""}</div>`;
+  if(key === "s"){ const top = RD[RD.length-1].standings[0], d = DR[top.code], done = RD.length === DATA.total;
+    cap.innerHTML = `<div class="g">${Y} · ${RD.length} GRANDS PRIX</div>` + (done ? line("WORLD CHAMPION", d, d.teamName || "") : ""); }
+  else { const r = RD[i], w = r.podium[0];
+    cap.innerHTML = `<div class="g">${FL(r.flag)} R${r.r} · ${r.full}</div>` + line("WINNER", w, TM[w.team] ? TM[w.team].name : ""); }
+  cap.style.opacity = 1; cap.classList.remove("in"); cap.offsetWidth; cap.classList.add("in"); }
+// the winner's plate, or their row further down, lights up for a moment
+function hit(code){ const j = sumWho.indexOf(code);
+  const el = j >= 0 && j < 3 ? $("sumFigs").children[j].querySelector(".plate") : $("sumList").querySelector(`[data-c="${code}"]`);
+  if(!el) return; el.classList.remove("hit"); el.offsetWidth; el.classList.add("hit"); }
 function seasonLoop(){
   const g = SG(1), i = g.upto;
   const empty = i < 0 || (g.fallT !== null && g.fallT > .7) || (cleared && !g.replay && g.fallT === null);   // before R1, and from the leaf fall to the restart
   if(empty){ if(!cleared) clearCard(); }
   else if(cleared || i !== loopAt){ cleared = false; loopAt = i; const r = RD[i], st = r.standings;
-    buildSummary(i);
+    buildSummary(i); if(g.replay) hit(r.podium[0].code);
     C.rd.set(r.r); C.lp.set(CUML[i+1]); C.km.set(CUMK[i+1]); C.wn.set(r.winners);
     C.ld.set(st[0].code, st[0].pts); C.gp.set(st[0].pts - st[1].pts); C.lf.set(r.dleft);
     const fin = !!(DATA.champRound && r.r >= DATA.champRound);
     leftBox.classList.toggle("done", fin); leftBox.classList.toggle("fin", fin);
     leftBox.querySelector(".k").textContent = fin ? "TITLE DECIDED" : "POINTS LEFT"; leftBox.querySelector(".fin").textContent = "R" + DATA.champRound;
     RD.forEach((x, j) => { const c = $("cr"+x.r); c.classList.toggle("done", j <= i); c.classList.toggle("cur", j === i && g.replay); }); }
+  caption(empty ? "" : g.replay ? "r" + i : "s", i);
   SND.hum(loopPlaying);
   $("sndHint").classList.toggle("show", SND.on && !SND.live);
   requestAnimationFrame(seasonLoop);
