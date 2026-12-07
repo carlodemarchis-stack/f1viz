@@ -233,7 +233,7 @@
   #sumGlobe{position:absolute; left:700px; top:20px; width:680px; height:620px}
   /* season-loop.html: the standings as a ranking. Drivers: P1 · P2 · P3 side by side, tallest first, then the rest as a list;
      constructors stacked on the right, the top three with their cars, then the rest; the globe between the two */
-  .loop #sumGlobe{left:692px}   /* centred in the gap between the drivers and the teams, with the rest of the drivers below it */
+  .loop #sumGlobe{left:692px; top:-60px}   /* as high as it goes under the counters */   /* centred in the gap between the drivers and the teams, with the rest of the drivers below it */
   .loop #sum .fg{width:190px}   /* fixed slots: centred on their place even before a newcomer's photo has loaded */
   .loop #sum .fg .plate{left:50%; margin-left:calc(var(--pw)/-2)}
   .loop #sum .cs{width:470px}
@@ -244,7 +244,7 @@
   .loop #sum .cg .plate .n{font-size:24px}
   #sumList,#sumCList,#sumCap{display:none}
   /* under the globe: the Grand Prix just raced and its winner (loop page) */
-  .loop #sumCap{display:flex; flex-direction:column; align-items:center; gap:7px; position:absolute; left:692px; width:680px; top:578px; pointer-events:none; transition:opacity .4s}
+  .loop #sumCap{display:flex; flex-direction:column; align-items:center; gap:7px; position:absolute; left:692px; width:680px; top:498px; pointer-events:none; transition:opacity .4s}
   #sumCap.in{animation:capIn .35s cubic-bezier(.2,.8,.2,1)}
   @keyframes capIn{from{opacity:0; transform:translateY(8px)}}
   #sumCap .g{display:flex; align-items:center; gap:11px; font-size:25px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap}
