@@ -816,7 +816,7 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
   const view = ll => [ll[0], clamp(ll[1], -5, 32)];   // keep the north in view
   const off = {};   // each label's offset from its pin, kept frame to frame so labels slide rather than jump
   c.font = "800 12px " + getComputedStyle(document.body).fontFamily;
-  const tags = RD.map(x => { const w = x.podium[0], t = before ? `R${x.r} – ${x.city}` : `R${x.r} ${w.code}`, col = before ? "#ffffff" : w.color;
+  const tags = RD.map(x => { const w = x.podium[0], t = before ? `R${x.r} – ${x.city}` : LOOP ? `R${x.r} – ${w.code}` : `R${x.r} ${w.code}`, col = before ? "#ffffff" : w.color;
     return {r:x.r, ll:[x.lon, x.lat], t, w:c.measureText(t).width + 12, h:18, col, dk:INK(col)}; });
   // all: the whole season pinned from the start, the globe just turning (the film's title and closing cards)
   // F1 and the year, printed on the empty Pacific: dark and faint, lying on the sphere (foreshortened towards the rim)
