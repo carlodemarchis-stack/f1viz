@@ -233,7 +233,7 @@
   #sumGlobe{position:absolute; left:700px; top:20px; width:680px; height:620px}
   /* season-loop.html: the standings as a ranking. Drivers: P1 · P2 · P3 side by side, tallest first, then the rest as a list;
      constructors stacked on the right, the top three with their cars, then the rest; the globe between the two */
-  .loop #sumGlobe{left:822px}
+  .loop #sumGlobe{left:692px}   /* centred in the gap between the drivers and the teams, with the rest of the drivers below it */
   .loop #sum .fg{width:190px}   /* fixed slots: centred on their place even before a newcomer's photo has loaded */
   .loop #sum .fg .plate{left:50%; margin-left:calc(var(--pw)/-2)}
   .loop #sum .cs{width:470px}
@@ -243,10 +243,12 @@
   .loop #sum .cg .plate{width:220px; height:100px; text-align:left; padding:8px 14px}
   .loop #sum .cg .plate .n{font-size:24px}
   #sumList,#sumCList{display:none}
-  .loop #sumList{display:block; position:absolute; left:684px; width:222px; bottom:18px; height:592px}
+  .loop #sumList{display:block; position:absolute; left:728px; width:608px; bottom:18px; height:180px}
+  #sumList .lr{right:auto; width:146px}
+  #sumList{transition:margin-left .6s cubic-bezier(.2,.8,.2,1)}
   .loop #sumCList{display:block; position:absolute; right:50px; width:470px; bottom:18px; height:214px}
   .rk .lr{position:absolute; left:0; right:0; height:25px; display:flex; align-items:center; gap:8px; padding:0 9px; border-radius:6px;
-    background:rgba(0,0,0,.8); border:1px solid var(--line); font-weight:800; transition:top .6s cubic-bezier(.2,.8,.2,1), opacity .5s}
+    background:rgba(0,0,0,.8); border:1px solid var(--line); font-weight:800; transition:top .6s cubic-bezier(.2,.8,.2,1), left .6s cubic-bezier(.2,.8,.2,1), opacity .5s}
   .rk .lp{width:28px; font-size:11px; letter-spacing:.12em; color:var(--muted)}
   .rk .lb{width:4px; height:14px; border-radius:2px; background:var(--c)}
   .rk .ln{flex:1; font-size:14px; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -759,20 +761,22 @@ function buildSummary(i = RD.length-1){
   $("sum").querySelectorAll(".plate .n").forEach(n => {
     for(let f = 28; n.scrollWidth > n.clientWidth && f > 16; f--) n.style.fontSize = f-1 + "px"; });
   sumWho = slots.map(x => x.who);
-  if(LOOP){ rankList($("sumList"), st.slice(3).map(x => ({key:x.code, name:DR[x.code].family, c:DR[x.code].color, pts:x.pts})), 27);
-    rankList($("sumCList"), cs.slice(3).map(x => ({key:x.id, name:TM[x.id].name, c:TM[x.id].color, pts:x.pts})), 27); }
+  if(LOOP){ rankList($("sumList"), st.slice(3).filter(x => x.pts > 0).map(x => ({key:x.code, name:x.code, c:DR[x.code].color, pts:x.pts})), 26, 7, 154);   // under the globe, 7 to a column
+    rankList($("sumCList"), cs.slice(3).filter(x => x.pts > 0).map(x => ({key:x.id, name:TM[x.id].name, c:TM[x.id].color, pts:x.pts})), 27); }   // no one on 0
   $("sumFn").textContent = RD.length===DATA.total ? "" : `Still to race: ${DATA.upcoming.map(u=>u.full).join(", ")}. ` + battles(r).filter(b=>b.k.startsWith("CONSTRUCTORS")).map(b=>`${b.k.replace("CONSTRUCTORS","Constructors'")}: ${b.v}`).join(" · ");
 }
 
 // the rest of the standings (loop page), from P4 down: one row each, kept from round to round so it slides to its new place
-function rankList(box, rows, H){ const keep = new Set();
+function rankList(box, rows, H, per = 1e9, W = 0){ const keep = new Set(), at = k => [(k % per)*H, Math.floor(k / per)*W];   // per: rows to a column, W: column step
   rows.forEach((x, k) => { keep.add(x.key);
     let el = box.querySelector(`[data-c="${x.key}"]`);
-    if(!el){ el = document.createElement("div"); el.className = "lr"; el.dataset.c = x.key; el.style.top = k*H + 12 + "px"; el.style.opacity = 0; box.appendChild(el); el.offsetWidth; }
-    el.style.top = k*H + "px"; el.style.opacity = 1; el.style.setProperty("--c", x.c);
+    if(!el){ el = document.createElement("div"); el.className = "lr"; el.dataset.c = x.key; el.style.top = at(k)[0] + 12 + "px"; el.style.left = at(k)[1] + "px"; el.style.opacity = 0; box.appendChild(el); el.offsetWidth; }
+    el.style.top = at(k)[0] + "px"; el.style.left = at(k)[1] + "px"; el.style.opacity = 1; el.style.setProperty("--c", x.c);
     el.innerHTML = `<span class="lp">P${k+4}</span><span class="lb"></span><span class="ln">${x.name}</span><span class="lv">${x.pts}</span>`; });
   box.querySelectorAll(".lr").forEach(el => { if(keep.has(el.dataset.c)) return; el.style.opacity = 0;
     setTimeout(() => { if(el.style.opacity === "0") el.remove(); }, 600); });   // up into the top three: fades where it stood
+  if(W){ const cols = Math.ceil(rows.length / per), most = Math.floor((box.clientWidth + W - 146) / W);   // the columns in use, centred under the globe
+    box.style.marginLeft = Math.max(0, most - cols) * W / 2 + "px"; }
 }
 
 /* the summary's globe: turns on its own clock (it keeps going after the film ends), every round pinned with its winner */
@@ -902,7 +906,7 @@ const globe = (cv, W, H, R, home, before) => {   // home: the round the turning 
   draw.cycle = CYCLE;
   return draw;
 };
-const SG = globe($("sumGlobe"), 680, 620, 212, RD.length-1);   // the closing card (and season-loop.html)
+const SG = globe($("sumGlobe"), 680, 620, LOOP ? 232 : 212, RD.length-1);   // the closing card (and season-loop.html)
 const OG = globe($("openGlobe"), 920, 760, 300, 0, true);            // the title card: one turn of the whole season
 
 function enter(sc){
